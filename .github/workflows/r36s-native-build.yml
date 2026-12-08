@@ -53,7 +53,7 @@ jobs:
       - name: Assemble portable ARM64 folder
         run: |
           set -euo pipefail
-          mkdir -p dist/game-config
+          mkdir -p dist/game-config dist/scripts
           cp build-r36s/hmawl_port dist/
           for name in gcdiscover gcbe gc-headless-gcbe; do
             source="$(find build-r36s -type f -name "$name" -perm /111 -print -quit)"
@@ -62,9 +62,9 @@ jobs:
           done
           cp game-config/game.cfg dist/game-config/
           cp run-hmawl.sh dist/
-          cp scripts/pretranslate-hmawl.sh dist/
-          cp scripts/run-hmawl-headless.sh dist/
-          cp scripts/analyze-rel.py dist/
+          cp scripts/pretranslate-hmawl.sh dist/scripts/
+          cp scripts/run-hmawl-headless.sh dist/scripts/
+          cp scripts/analyze-rel.py dist/scripts/
           cat > dist/LEIA-ME.txt <<'EOF'
           HMAWL — pacote experimental Linux ARM64
           
@@ -76,8 +76,8 @@ jobs:
           
           1. Copie o main.dol exportado para esta pasta.
           2. Copie sua imagem original como HarvestMoon.rvz (ou informe outro caminho).
-          3. Rode: bash pretranslate-hmawl.sh ./main.dol
-          4. Rode: bash run-hmawl-headless.sh ./HarvestMoon.rvz 30
+          3. Rode: bash scripts/pretranslate-hmawl.sh ./main.dol
+          4. Rode: bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
           5. Se a triagem passar: bash run-hmawl.sh ./HarvestMoon.rvz
           
           O DOL GYWEE9 deve ter SHA-1 1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374.
