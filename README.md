@@ -37,7 +37,7 @@ Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. A 
 
 ## Engenharia do port nativo
 
-Consulte [docs/GC_RECOMP_INTEGRATION.md](docs/GC_RECOMP_INTEGRATION.md) para o fluxo gc-recomp/ARM64, tratamento de RELs e riscos de áudio/GX. O passo a passo e o script para gerar o primeiro blob AArch64 e executar uma triagem headless estão em [docs/R36S_NATIVE_BUILD.md](docs/R36S_NATIVE_BUILD.md) e [scripts/build-hmawl-gcbe.sh](scripts/build-hmawl-gcbe.sh). A configuração inicial do jogo está em [game-config/README.md](game-config/README.md).
+Consulte [docs/GC_RECOMP_INTEGRATION.md](docs/GC_RECOMP_INTEGRATION.md) para o fluxo gc-recomp/ARM64, tratamento de RELs e riscos de áudio/GX. O perfil estático medido do DOL, das funções e das jump tables está em [docs/HMAWL_BINARY_PROFILE.md](docs/HMAWL_BINARY_PROFILE.md). O passo a passo e o script para gerar o primeiro blob AArch64 e executar uma triagem headless estão em [docs/R36S_NATIVE_BUILD.md](docs/R36S_NATIVE_BUILD.md) e [scripts/build-hmawl-gcbe.sh](scripts/build-hmawl-gcbe.sh). A configuração inicial do jogo está em [game-config/README.md](game-config/README.md).
 
 ## Compilação
 
