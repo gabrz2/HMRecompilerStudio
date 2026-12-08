@@ -1,4 +1,4 @@
-name: Build R36S ARM64 frontend
+name: Build R36S ARM64 toolchain
 
 on:
   workflow_dispatch:
@@ -6,6 +6,11 @@ on:
     paths:
       - "native-port/**"
       - "scripts/build-hmawl-frontend.sh"
+      - "scripts/pretranslate-hmawl.sh"
+      - "scripts/run-hmawl-headless.sh"
+      - "scripts/analyze-rel.py"
+      - "game-config/**"
+      - "run-hmawl.sh"
       - ".github/workflows/r36s-native-build.yml"
 
 permissions:
@@ -13,7 +18,7 @@ permissions:
 
 jobs:
   build-arm64:
-    name: Compile native ARM64 launcher
+    name: Build ARM64 launcher and recompilation tools
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout HM Recompiler Studio
@@ -41,19 +46,64 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DGC_RECOMP_DIR="$RUNNER_TEMP/gc-recomp"
 
-      - name: Build AArch64 launcher and runtime
-        run: cmake --build build-r36s --parallel 3 --target hmawl_port
-
-      - name: Verify ELF architecture and linked libraries
+      - name: Build launcher, discovery, translator and headless runtime
         run: |
-          file build-r36s/hmawl_port
-          readelf -h build-r36s/hmawl_port | grep -E 'Class:|Machine:'
-          ldd build-r36s/hmawl_port
+          cmake --build build-r36s --parallel 3 --target hmawl_port gcdiscover gcbe gc-headless-gcbe
 
-      - name: Upload ARM64 launcher
+      - name: Assemble portable ARM64 folder
+        run: |
+          set -euo pipefail
+          mkdir -p dist/game-config
+          cp build-r36s/hmawl_port dist/
+          for name in gcdiscover gcbe gc-headless-gcbe; do
+            source="$(find build-r36s -type f -name "$name" -perm /111 -print -quit)"
+            test -n "$source"
+            cp "$source" "dist/$name"
+          done
+          cp game-config/game.cfg dist/game-config/
+          cp run-hmawl.sh dist/
+          cp scripts/pretranslate-hmawl.sh dist/
+          cp scripts/run-hmawl-headless.sh dist/
+          cp scripts/analyze-rel.py dist/
+          cat > dist/LEIA-ME.txt <<'EOF'
+          HMAWL — pacote experimental Linux ARM64
+          
+          Ferramentas:
+          - gcdiscover: descobre funções do main.dol e escreve symbols.txt
+          - gcbe: traduz DOL PowerPC para blob AArch64
+          - gc-headless-gcbe: triagem do boot sem vídeo/áudio
+          - hmawl_port: launcher SDL2/OpenGL ES
+          
+          1. Copie o main.dol exportado para esta pasta.
+          2. Copie sua imagem original como HarvestMoon.rvz (ou informe outro caminho).
+          3. Rode: bash pretranslate-hmawl.sh ./main.dol
+          4. Rode: bash run-hmawl-headless.sh ./HarvestMoon.rvz 30
+          5. Se a triagem passar: bash run-hmawl.sh ./HarvestMoon.rvz
+          
+          O DOL GYWEE9 deve ter SHA-1 1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374.
+          symbols.txt e SHADER_CACHE/GYWEE9.gcbe são criados localmente.
+          Não inclui ISO/RVZ, DOL, REL, assets ou conteúdo proprietário do jogo.
+          A compilação ainda não comprova compatibilidade ou jogabilidade no R36S.
+          EOF
+          chmod +x dist/hmawl_port dist/gcdiscover dist/gcbe dist/gc-headless-gcbe dist/*.sh dist/analyze-rel.py
+
+      - name: Verify AArch64 executables and dependencies
+        run: |
+          set -euo pipefail
+          for name in hmawl_port gcdiscover gcbe gc-headless-gcbe; do
+            file "dist/$name"
+            readelf -h "dist/$name" | grep -E 'Class:|Machine:'
+            if ldd "dist/$name" | grep -q "not found"; then
+              ldd "dist/$name"
+              exit 1
+            fi
+          done
+          ldd dist/hmawl_port
+
+      - name: Upload complete R36S ARM64 toolchain
         uses: actions/upload-artifact@v4
         with:
-          name: hmawl-r36s-arm64-launcher
-          path: build-r36s/hmawl_port
+          name: hmawl-r36s-arm64-toolchain
+          path: dist/
           if-no-files-found: error
           retention-days: 14
