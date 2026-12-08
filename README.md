@@ -51,6 +51,10 @@ A primeira etapa verifica o SHA-1 do DOL GYWEE9, executa gcdiscover e usa gcbe p
 
 O launcher depende de SDL2 e OpenGL ES 3.1 e ainda precisa ser testado no Arch R específico do R36S. A primeira triagem headless deve revelar o primeiro bloqueio de boot, DSP/áudio, GX, OSLink ou REL.
 
+## Integração com Arch R / PortMaster
+
+O pacote de instalação manual segue o layout do Arch R, carrega `control.txt`/`mod_ArchR.txt`, usa `get_controls`, Wayland, PulseAudio e fullscreen via `pm_platform_helper`. A documentação está em [docs/ARCHR_PORTMASTER.md](docs/ARCHR_PORTMASTER.md). O frontend usa GLES 3.1; isso não exige OpenGL desktop nem Vulkan.
+
 ## Estado real do port
 
 <badge color="warning">Experimental — ainda não jogável confirmado</badge>
