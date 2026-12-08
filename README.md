@@ -2,9 +2,9 @@
 
 Aplicativo Android para preparar a engenharia reversa e a futura recompilação de **Harvest Moon: A Wonderful Life (GameCube)** para o R36S.
 
-## Estado atual — versão 0.2.0
+## Estado atual — versão 0.2.1
 
-### Implementado no aplicativo
+### Correção 0.2.1\n- Dependência Zstandard trocada para o AAR Android, que inclui as bibliotecas JNI nativas necessárias; a build anterior usava o JAR JVM, sem o binário nativo Android.\n- Mensagens de falha agora exibem a cadeia de causas para facilitar o diagnóstico.\n\n### Implementado no aplicativo
 - Seleção de ISO/RVZ pelo seletor de arquivos Android.
 - Cópia da imagem para armazenamento interno e cálculo de SHA-256.
 - Leitura de ISO sem compressão.
