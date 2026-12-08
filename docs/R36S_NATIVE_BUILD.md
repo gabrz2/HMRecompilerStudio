@@ -53,6 +53,16 @@ O launcher usa o cache `SHADER_CACHE/GYWEE9.gcbe`, `symbols.txt` e `game-config/
 
 Execute `bash scripts/check-archr.sh` dentro da pasta `hmawl/`. O resultado `archr-diagnostic.txt` registra arquitetura, glibc, GPU, display, áudio, bibliotecas e dependências ELF sem incluir dados do jogo.
 
+## DOL GYWEE9 pré-traduzido
+
+A primeira tradução do DOL real foi realizada localmente com as ferramentas host x86-64:
+- gcdiscover: 12.087 funções descobertas, 243 jump tables e 2 saltos indiretos não resolvidos;
+- gcbe: 12.157 funções emitidas, 582.916 instruções processadas, 20.203.760 bytes de código AArch64, 5.148 spills, 66 spin loops e zero instruções inválidas;
+- blob GCBE final: 20.637.936 bytes, 42 imports, 29.650 relocations, flags=0, translator=32;
+- SHA-256 do blob: `6b73fc7130d8692fd3d3b3cc346b76e30d2e1694b6bba4ebc91a3163631bd049`.
+
+A estrutura e o hash do blob foram validados. O ZIP de cache gerado contém `symbols.txt` e `SHADER_CACHE/GYWEE9.gcbe`; extraia diretamente na pasta `hmawl/` do R36S. Relatório detalhado: [GYWEE9_FIRST_RECOMPILATION.md](GYWEE9_FIRST_RECOMPILATION.md).
+
 ## O que falta comprovar
 
 - Pré-tradução do DOL GYWEE9 real.
