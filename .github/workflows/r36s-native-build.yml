@@ -1,0 +1,55 @@
+name: Build R36S ARM64 frontend
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "native-port/**"
+      - "scripts/build-hmawl-frontend.sh"
+      - ".github/workflows/r36s-native-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64:
+    name: Compile native ARM64 launcher
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout HM Recompiler Studio
+        uses: actions/checkout@v4
+
+      - name: Install SDL2 and OpenGL ES development dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y             build-essential cmake ninja-build git pkg-config             libsdl2-dev libgles2-mesa-dev libegl1-mesa-dev
+
+      - name: Checkout pinned gc-recomp and submodules
+        env:
+          GC_RECOMP_REF: f0478559373feaa08deac2a4a5f117d978b6cf21
+        run: |
+          git clone https://github.com/Producdevity/gc-recomp.git "$RUNNER_TEMP/gc-recomp"
+          git -C "$RUNNER_TEMP/gc-recomp" fetch --depth 1 origin "$GC_RECOMP_REF"
+          git -C "$RUNNER_TEMP/gc-recomp" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/gc-recomp" submodule update --init --recursive
+
+      - name: Configure native frontend
+        run: |
+          cmake -S native-port -B build-r36s -G Ninja             -DCMAKE_BUILD_TYPE=Release             -DGC_RECOMP_DIR="$RUNNER_TEMP/gc-recomp"
+
+      - name: Build AArch64 launcher and runtime
+        run: cmake --build build-r36s --parallel 3 --target hmawl_port
+
+      - name: Verify ELF architecture and linked libraries
+        run: |
+          file build-r36s/hmawl_port
+          readelf -h build-r36s/hmawl_port | grep -E "Class:|Machine:"
+          ldd build-r36s/hmawl_port
+
+      - name: Upload ARM64 launcher
+        uses: actions/upload-artifact@v4
+        with:
+          name: hmawl-r36s-arm64-launcher
+          path: build-r36s/hmawl_port
+          if-no-files-found: error
+          retention-days: 14
