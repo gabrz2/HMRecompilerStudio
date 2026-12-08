@@ -1,0 +1,64 @@
+# Build nativo AArch64 para Harvest Moon: A Wonderful Life
+
+O próximo alvo técnico é o primeiro arquivo de código AArch64 traduzido (HarvestMoonAWL.gcbe) e um teste headless. Este fluxo usa a cópia local do usuário e não envia DOL/ISO/RVZ ao GitHub.
+
+## Requisitos
+
+- Linux AArch64 (aarch64 ou arm64), como Arch Linux ARM/R36S ou Debian/Ubuntu AArch64.
+- Git, CMake 3.21+, Ninja, compilador C/C++ compatível com C++17 e Python 3.
+- Memória e armazenamento livres suficientes para clonar e compilar gc-recomp + Starlet. Use JOBS=1 ou JOBS=2 em dispositivos limitados.
+
+Debian/Ubuntu:
+```sh
+sudo apt update
+sudo apt install -y git cmake ninja-build build-essential python3
+```
+
+Arch Linux ARM:
+```sh
+sudo pacman -Syu --needed git cmake ninja gcc python
+```
+
+No Android, o ambiente precisa ser Linux AArch64 dentro de Termux/proot (não apenas Android puro). O build precisa acessar uma árvore de arquivos persistente e ter espaço livre.
+
+## Gerar imagem AArch64 e fazer triagem inicial
+
+Copie o DOL extraído para o ambiente Linux, por exemplo ~/hm-work/main.dol. Mantenha a ISO/RVZ original disponível para o teste de inicialização.
+
+Na raiz do checkout HMRecompilerStudio:
+```sh
+bash scripts/build-hmawl-gcbe.sh ~/hm-work/main.dol ~/hm-work/HarvestMoon.rvz 30
+```
+
+Sem a segunda opção, o script constrói as ferramentas, descobre as funções e gera o blob traduzido, sem iniciar o jogo:
+```sh
+bash scripts/build-hmawl-gcbe.sh ~/hm-work/main.dol
+```
+
+Variáveis úteis:
+```sh
+JOBS=1 HM_WORK=~/hm-build bash scripts/build-hmawl-gcbe.sh ~/hm-work/main.dol
+```
+
+Saídas em build-hmawl/output/:
+- symbols.txt: símbolos descobertos pelo gcdiscover upstream.
+- HarvestMoonAWL.gcbe: código traduzido para AArch64.
+- gcdiscover.log e gcbe.log: relatórios de descoberta/tradução.
+- headless.log: resultado do primeiro teste sem vídeo/áudio de saída.
+- saves/ e cache/: dados do teste/runtime.
+
+## O que o primeiro teste deve responder
+
+1. O gcdiscover consegue percorrer o DOL e gerar a lista de funções?
+2. O gcbe consegue traduzir as instruções e gerar o blob sem funções/instruções inválidas?
+3. O runtime inicia o disco e executa o boot do jogo?
+4. Qual é a primeira falha: endereço não mapeado, instrução, HLE ausente, DSP/microcódigo, GX, OS/threads ou REL?
+5. O runtime observa OSLink/OSUnlink e traduz os módulos REL depois de ligados?
+
+O script gera diagnóstico; não altera nem recompila os módulos REL offline. O gc-recomp traduz módulos ligados dinamicamente através do mecanismo de OSLink quando o jogo carrega os módulos. Não presumir que isso esteja validado neste título até o teste confirmar.
+
+## Depois da triagem
+
+O teste headless não apresenta vídeo nem áudio. Quando o boot passar e os primeiros erros estiverem resolvidos, será necessário construir o frontend SDL2/OpenGL ES 3.1, mapear os controles do R36S, validar o DSP de Harvest Moon e medir desempenho real.
+
+A geração de HarvestMoonAWL.gcbe é uma etapa de recompilação, não uma declaração de que o jogo já é jogável.
