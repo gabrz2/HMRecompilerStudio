@@ -1,55 +1,60 @@
-# HM Recompiler Studio — Android
+# HM Recompiler Studio
 
-Aplicativo Android para preparar a engenharia reversa e a futura recompilação de **Harvest Moon: A Wonderful Life (GameCube)** para o R36S.
+Ferramentas de preparação e recompilação experimental de **Harvest Moon: A Wonderful Life (GameCube US, GYWEE9)** para R36S/Arch R.
 
-## Estado atual — versão 0.2.1
+## Aplicativo Android — versão 0.2.1
 
-### Correção 0.2.1\n- Dependência Zstandard trocada para o AAR Android, que inclui as bibliotecas JNI nativas necessárias; a build anterior usava o JAR JVM, sem o binário nativo Android.\n- Mensagens de falha agora exibem a cadeia de causas para facilitar o diagnóstico.\n\n### Implementado no aplicativo
-- Seleção de ISO/RVZ pelo seletor de arquivos Android.
-- Cópia da imagem para armazenamento interno e cálculo de SHA-256.
-- Leitura de ISO sem compressão.
-- Leitura de RVZ com Zstandard (tipo 5), tabelas raw/grupos e blocos packed/junk.
-- Validação do cabeçalho GameCube e identificação de Game ID/título.
-- Extração do executável principal `main.dol`.
-- Leitura das seções text/data, BSS e entry point.
-- Análise PowerPC inicial com contagem de instruções e candidatos heurísticos a função.
-- Leitura da FST e extração de módulos `.rel`.
-- Exportação do DOL, relatório TXT e ZIP dos módulos REL.
+- Importação de ISO/RVZ usando o seletor de arquivos Android.
+- Descompressão RVZ/Zstandard com o pacote JNI Android.
+- Identificação do disco e validação do cabeçalho GameCube.
+- Extração do main.dol e dos módulos REL.
+- Relatório técnico com SHA-256, seções DOL, BSS, entry point e análise PowerPC.
+- Exportação do DOL, relatório TXT e ZIP de módulos REL.
 
-### Estado do port nativo
-- Launcher SDL2/GLES compilado e validado como ELF64 AArch64.
-- `gcdiscover`, `gcbe` e `gc-headless-gcbe` agora fazem parte do build ARM64 em preparação; a nova execução está no workflow `.github/workflows/r36s-native-build.yml`.
-- O script `scripts/pretranslate-hmawl.sh` usa o DOL local, gera `symbols.txt` e pré-traduz `GYWEE9.gcbe` com SHA-1 conferido.
-- A primeira inicialização, compatibilidade de DSP/áudio, GX, RELs, controles, dependências do Arch R e desempenho ainda precisam ser testados no hardware.
+O APK 0.2.1 passou no GitHub Actions e inclui as bibliotecas nativas Zstandard para Android. A leitura do RVZ foi confirmada com a imagem GYWEE9: DOL SHA-1 `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374` e três RELs extraídos com os hashes de referência.
 
-A contagem de candidatos a função é heurística e não representa uma análise CFG completa. A extração dos arquivos não significa que o jogo já esteja recompilado ou jogável no R36S.
+## Auditoria binária
 
-## Validação conhecida da imagem de desenvolvimento
+- DOL: 3.060.224 bytes; entry point `0x80003154`; BSS `0x802E8E00 + 0x641A0`.
+- 584.304 instruções no código do DOL.
+- 12.718 inícios de função heurísticos no CSV CFG; união de intervalos cobre 582.468 instruções (99,686% do código text).
+- 247 jump tables com 6.457 entradas.
+- Os três RELs têm cabeçalhos/tabelas consistentes, 32.637 relocations efetivas e dependências cruzadas mapeadas. A auditoria confirmou zero erros de limites/endereços no conjunto fornecido.
 
-Imagem GameCube US identificada como `GYWEE9`:
-- Título: Harvest Moon: A Wonderful Life.
-- DOL: 3.060.224 bytes.
-- SHA-1 do DOL extraído: `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374`.
-- Módulos REL conhecidos: `wlp0.rel`, `wlp1.rel`, `wlp2.rel`.
+Detalhes:
+- [Perfil do DOL e descoberta de funções](docs/HMAWL_BINARY_PROFILE.md)
+- [Auditoria dos três RELs](docs/REL_MODULE_AUDIT.md)
+- [Integração gc-recomp e runtime](docs/GC_RECOMP_INTEGRATION.md)
 
-Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. O APK Debug 0.2.1 foi compilado com sucesso pelo GitHub Actions (run 38, commit `9e1f97c`) e inspecionado para confirmar as bibliotecas nativas Zstandard Android; isso valida o pacote de análise ISO/RVZ, não a execução do jogo recompilado.
+## Ferramentas nativas ARM64
 
-## Auditoria dos módulos REL
+O workflow [Build R36S ARM64 toolchain](.github/workflows/r36s-native-build.yml) compila e empacota quatro executáveis Linux AArch64:
 
-Veja [docs/REL_MODULE_AUDIT.md](docs/REL_MODULE_AUDIT.md) para a validação de cabeçalhos, seções, endereços de patch e dependências dos três módulos. O relatório separa 32.668 registros de controle/relocação de 32.637 patches efetivos.
+- `gcdiscover`: descobre funções e gera `symbols.txt`.
+- `gcbe`: traduz o DOL PowerPC para um blob GCBE de código AArch64.
+- `gc-headless-gcbe`: triagem do boot sem renderização/áudio de saída.
+- `hmawl_port`: launcher SDL2/OpenGL ES.
 
-## Engenharia do port nativo
+O pacote também inclui scripts, configuração inicial e o analisador REL. O build verificado em runner ARM64 é uma compilação de ferramentas; não significa que o DOL de Harvest Moon já foi traduzido ou que o jogo iniciou no R36S.
 
-Consulte [docs/GC_RECOMP_INTEGRATION.md](docs/GC_RECOMP_INTEGRATION.md) para o fluxo gc-recomp/ARM64, tratamento de RELs e riscos de áudio/GX. O perfil estático medido do DOL, das funções e das jump tables está em [docs/HMAWL_BINARY_PROFILE.md](docs/HMAWL_BINARY_PROFILE.md). O passo a passo para gerar o primeiro blob AArch64 e executar triagem headless está em [docs/R36S_NATIVE_BUILD.md](docs/R36S_NATIVE_BUILD.md) e [scripts/build-hmawl-gcbe.sh](scripts/build-hmawl-gcbe.sh). O launcher SDL2/GLES está em [native-port](native-port). O build ARM64 inclui o launcher e as ferramentas gcdiscover/gcbe/headless; o script para gerar o cache local está em [scripts/pretranslate-hmawl.sh](scripts/pretranslate-hmawl.sh). O layout de execução e o script de inicialização estão em [docs/R36S_RUNTIME_LAYOUT.md](docs/R36S_RUNTIME_LAYOUT.md) e [run-hmawl.sh](run-hmawl.sh). A configuração inicial do jogo está em [game-config/README.md](game-config/README.md).
+### Fluxo de pré-tradução local
 
-## Compilação
+Com o pacote ARM64 extraído e o DOL exportado pelo aplicativo na mesma pasta:
 
-O workflow `.github/workflows/android-apk.yml` compila um APK Debug quando há alterações no app ou na configuração Gradle. A última compilação Android confirmada passou e gerou o artefato `hm-recompiler-studio-debug` em **Actions**. O binário é de depuração e ainda não é um pacote assinado para distribuição pública.
+```sh
+bash scripts/pretranslate-hmawl.sh ./main.dol
+bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
+bash run-hmawl.sh ./HarvestMoon.rvz
+```
 
-Ambiente: JDK 17, Android SDK 35, Gradle 8.9, Android Gradle Plugin 8.7.3 e Kotlin 1.9.24.
+A primeira etapa verifica o SHA-1 do DOL GYWEE9, executa gcdiscover e usa gcbe para criar `SHADER_CACHE/GYWEE9.gcbe`. Os arquivos do jogo permanecem no dispositivo; não são enviados ao GitHub.
 
-## Exportações
+O launcher depende de SDL2 e OpenGL ES 3.1 e ainda precisa ser testado no Arch R específico do R36S. A primeira triagem headless deve revelar o primeiro bloqueio de boot, DSP/áudio, GX, OSLink ou REL.
 
-`Android/data/br.com.hmrecompilerstudio/files/HMRecompilerStudio/exports/`
+## Estado real do port
 
-O projeto não inclui a ISO/RVZ nem arquivos proprietários do jogo. O usuário seleciona a própria imagem no dispositivo.
+<badge color="warning">Experimental — ainda não jogável confirmado</badge>
+
+Já estão compilados o launcher ARM64 e o conjunto de ferramentas para descoberta, tradução e teste headless. Ainda falta gerar o blob GCBE a partir do DOL GYWEE9 no ambiente Linux ARM64, executar o boot headless com a imagem do usuário e depois testar vídeo, áudio, controles e desempenho no R36S.
+
+O projeto não distribui ISO/RVZ, DOL, REL, assets nem conteúdo proprietário do jogo.
