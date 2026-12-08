@@ -32,7 +32,7 @@ echo "[2/2] Recompilando o DOL para o blob ARM64…"
   --config "$ROOT/game-config/game.cfg" \
   --out "$ROOT/SHADER_CACHE/GYWEE9.gcbe" --progress 2>&1 | tee "$ROOT/gcbe.log"
 
-python3 "$ROOT/scripts/validate-gcbe.py" "$ROOT/SHADER_CACHE/GYWEE9.gcbe" \\
+python3 "$ROOT/scripts/validate-gcbe.py" "$ROOT/SHADER_CACHE/GYWEE9.gcbe" \
   --dol-sha1 "$EXPECTED_SHA1" --flags 0
 echo
 echo "Pré-tradução concluída."
