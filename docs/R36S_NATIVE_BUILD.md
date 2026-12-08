@@ -1,6 +1,6 @@
 # Build nativo AArch64 para Harvest Moon: A Wonderful Life
 
-O launcher gráfico SDL2/GLES para Linux AArch64 já foi compilado e validado como ELF AArch64. O próximo alvo técnico é traduzir o DOL GYWEE9 para uma imagem de código AArch64 (HarvestMoonAWL.gcbe) e fazer o primeiro teste headless/boot. Este fluxo usa a cópia local do usuário e não envia DOL/ISO/RVZ ao GitHub.
+O launcher gráfico SDL2/GLES e as ferramentas gcdiscover, gcbe e gc-headless-gcbe já foram compilados e validados como ELF AArch64 em um runner Linux ARM64. O próximo alvo técnico é executar a pré-tradução do DOL GYWEE9 no ambiente ARM64 com os arquivos locais do usuário e fazer a primeira triagem headless. O DOL/ISO/RVZ não é enviado ao GitHub.
 
 ## Requisitos
 
@@ -23,16 +23,17 @@ No Android, o ambiente precisa ser Linux AArch64 dentro de Termux/proot (não ap
 
 ## Gerar imagem AArch64 e fazer triagem inicial
 
-Copie o DOL extraído para o ambiente Linux, por exemplo ~/hm-work/main.dol. Mantenha a ISO/RVZ original disponível para o teste de inicialização.
+Use o pacote `hmawl-r36s-arm64-toolchain` do GitHub Actions. Copie o `main.dol` extraído para a pasta do pacote e mantenha a ISO/RVZ original disponível para a triagem.
 
-Na raiz do checkout HMRecompilerStudio:
+Na pasta do pacote ARM64:
 ```sh
-bash scripts/build-hmawl-gcbe.sh ~/hm-work/main.dol ~/hm-work/HarvestMoon.rvz 30
+bash scripts/pretranslate-hmawl.sh ./main.dol
+bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
 ```
 
-Este é o fluxo de diagnóstico por linha de comando; o launcher gráfico também consegue traduzir o DOL do disco no primeiro uso. Sem a segunda opção, o script constrói as ferramentas, descobre as funções e gera o blob traduzido, sem iniciar o jogo:
+O pacote já contém as ferramentas compiladas. O script de pré-tradução verifica o SHA-1 do DOL GYWEE9, roda `gcdiscover`, gera `symbols.txt` e usa `gcbe` para escrever `SHADER_CACHE/GYWEE9.gcbe`.
 ```sh
-bash scripts/build-hmawl-gcbe.sh ~/hm-work/main.dol
+bash scripts/pretranslate-hmawl.sh ~/hm-work/main.dol
 ```
 
 Variáveis úteis:
@@ -64,9 +65,9 @@ O DOL enviado para esta etapa tem SHA-1 `1ccfd9dfb5c250c2f45c70c74cc45e5d88d2237
 A análise estática local encontrou:
 - 2.337.216 bytes em seções `text` (584.304 palavras/instruções PowerPC).
 - 12.718 inícios candidatos a função: 9.898 por referências fortes, 2.473 por ponteiros em dados e 347 por lacunas restantes.
-- 582.676 de 584.304 instruções cobertas pela heurística de fluxo de controle (99,7%).
-- 247 tabelas de salto resolvidas.
-- Um único `bctr` não classificado como tabela de salto, em `0x80235DA0`, com `mtctr r12` imediatamente antes. Isso demonstra transferência indireta pelo registrador CTR; não prova, por si só, que exista uma tabela switch ausente.
+- 582.468 de 584.304 instruções cobertas pela união dos intervalos (99,686%, arredondado para 99,7%).
+- 247 tabelas de salto registradas, com 6.457 entradas no total.
+- Um único `bctr` permanece pendente de classificação, em `0x80235DA0` dentro da função `0x80235D7C`; a sequência anterior carrega CTR a partir de r12. Isso demonstra transferência indireta pelo CTR, mas não prova que exista uma tabela switch ausente.
 - 27 funções sinalizadas com palavra zero durante a exploração heurística.
 
 Esses números medem descoberta estrutural, não a qualidade nem a completude da recompilação. O gcdiscover upstream continua sendo a etapa necessária para gerar o mapa de símbolos no formato aceito pelo gcbe; a cobertura heurística local não substitui esse mapa.
