@@ -27,6 +27,11 @@ Foi reportado:
 
 A presença do modelo AX é um bom sinal, mas a inicialização de áudio deste título, a reprodução audível e a sincronização ainda não foram validadas. O teste headless não grava áudio por padrão.
 
+
+## Saída de áudio observada
+
+Uma captura headless posterior com `GCRT_WAV` produziu WAV estéreo, PCM 16-bit, 32 kHz, com 33,38 s de amostras válidas. A análise dos buffers encontrou os primeiros samples não nulos a partir de aproximadamente 24,5 s; no trecho total, 26,53% dos valores eram não zero, RMS global 1.078 e pico 17.573. Os primeiros 20 s de outra captura estavam zerados, antes da fase de áudio com vozes. Isso confirma que o caminho DSP/AX → AI DMA → sink WAV emite dados não nulos em parte da execução. Não foi feita avaliação auditiva/qualitativa, nem comparação do som com o console original; sincronização e áudio no R36S continuam pendentes.
+
 ## Interpretação correta
 
 Este resultado é mais forte que uma simples compilação: o GCBE real foi carregado, o DOL GYWEE9 iniciou no entry point, GX processou comandos e um REL foi recompilado dinamicamente. Isso ainda não demonstra que o jogador chegou ao menu/tela de título, que a imagem foi exibida corretamente, que todos os RELs serão carregados, nem que áudio/controles/salvamento estejam funcionais.
