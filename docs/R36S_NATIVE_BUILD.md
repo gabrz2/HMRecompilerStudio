@@ -12,7 +12,7 @@ Copie para a pasta Ports na partição ROMs:
 
 O ambiente PortMaster pode expor essa localização também como `/roms/ports/`.
 
-## Pré-tradução local
+## Cache pré-traduzido do DOL GYWEE9\n\nO DOL GYWEE9 enviado pelo usuário já foi traduzido em host Linux x86-64. O blob GCBE gerado é AArch64 e foi validado estruturalmente; ele não foi executado ainda pelo runtime. O pacote de cache contém `symbols.txt` e `SHADER_CACHE/GYWEE9.gcbe` e pode ser extraído diretamente na raiz de `hmawl/`. Com esses dois arquivos presentes, o launcher não exige `main.dol` separado no R36S. Consulte [o relatório da tradução real](GYWEE9_REAL_TRANSLATION.md).\n\n## Pré-tradução local
 
 Coloque o DOL exportado pelo HM Recompiler Studio em `hmawl/main.dol` e a imagem original em `hmawl/HarvestMoon.rvz`. Na pasta `hmawl/`, execute:
 
@@ -37,7 +37,7 @@ Antes do launcher gráfico, execute:
 bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
 ```
 
-Guarde `gcdiscover.log`, `gcbe.log` e `headless.log`. O modo headless decodifica o fluxo GX sem desenhar vídeo e sem saída de áudio; serve para identificar o primeiro bloqueio de inicialização.
+Guarde `gcdiscover.log`, `gcbe.log` e `headless.log`. Para o cache pré-traduzido, os dois primeiros logs já acompanham o pacote; o log novo mais importante é `headless.log`. O modo headless decodifica o fluxo GX sem desenhar vídeo e sem saída de áudio; serve para identificar o primeiro bloqueio de inicialização.
 
 ## Launcher gráfico
 
