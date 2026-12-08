@@ -1,6 +1,6 @@
 # Build nativo AArch64 para Harvest Moon: A Wonderful Life
 
-O próximo alvo técnico é o primeiro arquivo de código AArch64 traduzido (HarvestMoonAWL.gcbe) e um teste headless. Este fluxo usa a cópia local do usuário e não envia DOL/ISO/RVZ ao GitHub.
+O launcher gráfico SDL2/GLES para Linux AArch64 já foi compilado e validado como ELF AArch64. O próximo alvo técnico é traduzir o DOL GYWEE9 para uma imagem de código AArch64 (HarvestMoonAWL.gcbe) e fazer o primeiro teste headless/boot. Este fluxo usa a cópia local do usuário e não envia DOL/ISO/RVZ ao GitHub.
 
 ## Requisitos
 
@@ -30,7 +30,7 @@ Na raiz do checkout HMRecompilerStudio:
 bash scripts/build-hmawl-gcbe.sh ~/hm-work/main.dol ~/hm-work/HarvestMoon.rvz 30
 ```
 
-Sem a segunda opção, o script constrói as ferramentas, descobre as funções e gera o blob traduzido, sem iniciar o jogo:
+Este é o fluxo de diagnóstico por linha de comando; o launcher gráfico também consegue traduzir o DOL do disco no primeiro uso. Sem a segunda opção, o script constrói as ferramentas, descobre as funções e gera o blob traduzido, sem iniciar o jogo:
 ```sh
 bash scripts/build-hmawl-gcbe.sh ~/hm-work/main.dol
 ```
