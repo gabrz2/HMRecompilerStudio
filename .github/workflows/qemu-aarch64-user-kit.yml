@@ -1,0 +1,78 @@
+name: Build QEMU AArch64 headless test kit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/qemu-aarch64-user-kit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-qemu-kit:
+    name: Package QEMU user emulator and ARM64 sysroot
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install QEMU and AArch64 cross libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+
+      - name: Assemble minimal AArch64 runtime sysroot
+        run: |
+          set -euo pipefail
+          mkdir -p dist/bin dist/sysroot/lib
+          cp /usr/bin/qemu-aarch64-static dist/bin/
+          test -d /usr/aarch64-linux-gnu/lib
+          find /usr/aarch64-linux-gnu/lib -maxdepth 1 -type f -o -type l | while read -r path; do
+            case "$path" in
+              */ld-linux-aarch64.so.1|*/libc.so.6|*/libm.so.6|*/libpthread.so.0|*/libdl.so.2|*/librt.so.1|*/libgcc_s.so.1|*/libstdc++.so.6)
+                cp -L "$path" dist/sysroot/lib/
+                ;;
+            esac
+          done
+          for lib in ld-linux-aarch64.so.1 libc.so.6 libm.so.6 libgcc_s.so.1 libstdc++.so.6; do
+            test -s "dist/sysroot/lib/$lib" || { echo "Missing sysroot library: $lib"; exit 1; }
+          done
+          file dist/bin/qemu-aarch64-static
+
+      - name: Smoke-test QEMU with a real AArch64 executable
+        run: |
+          cat > smoke.c <<'EOF'
+          #include <stdio.h>
+          int main(void) { puts("QEMU AArch64 sysroot OK"); return 0; }
+          EOF
+          aarch64-linux-gnu-gcc -O2 smoke.c -o smoke-aarch64
+          dist/bin/qemu-aarch64-static -L dist/sysroot ./smoke-aarch64 | grep -Fx "QEMU AArch64 sysroot OK"
+
+      - name: Document sysroot
+        run: |
+          cat > dist/README.txt <<'EOF'
+          QEMU AArch64 user-mode test kit
+          
+          This bundle is for running the ARM64 headless runtime under QEMU on an
+          x86-64 Linux host. It is a diagnostic aid only; native Arch R testing is
+          still required.
+          
+          Layout:
+            bin/qemu-aarch64-static
+            sysroot/lib/*
+          
+          Example:
+            bin/qemu-aarch64-static -L sysroot ./gc-headless-gcbe game.rvz 30
+          
+          Keep the GCBE blob, symbols, DOL and RVZ local. Do not upload game data
+          to GitHub. SDL2/GLES graphical frontend is not required for headless mode.
+          EOF
+
+      - name: Upload QEMU test kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-aarch64-user-kit
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
