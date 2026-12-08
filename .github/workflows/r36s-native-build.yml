@@ -155,6 +155,11 @@ jobs:
           for name in hmawl_port gcdiscover gcbe gc-headless-gcbe; do
             file "dist/hmawl/$name"
             readelf -h "dist/HMAWL/$name" | grep -E 'Class:|Machine:'
+            max_glibc="$(readelf --version-info "dist/HMAWL/$name" | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)"
+            if [ -n "$max_glibc" ] && dpkg --compare-versions "$max_glibc" gt 2.35; then
+              echo "$name requires GLIBC $max_glibc; expected baseline <= 2.35"
+              exit 1
+            fi
             if ldd "dist/HMAWL/$name" | grep -q "not found"; then
               ldd "dist/HMAWL/$name"
               exit 1
