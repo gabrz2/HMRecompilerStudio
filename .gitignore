@@ -9,3 +9,13 @@ local.properties
 # Native recompilation output and cloned dependencies
 /build-hmawl/
 /third_party/gc-recomp/
+
+# Native frontend output, local saves/shader cache and user-owned game images
+/build-hmawl-frontend/
+/SAVES/
+/SHADER_CACHE/
+*.iso
+*.rvz
+*.gcm
+*.dol
+*.rel
