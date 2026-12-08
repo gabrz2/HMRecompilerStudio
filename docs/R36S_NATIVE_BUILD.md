@@ -75,11 +75,11 @@ Esses números medem descoberta estrutural, não a qualidade nem a completude da
 
 A auditoria estrutural dos três RELs extraídos do disco US GYWEE9 confirmou os seguintes dados. O script `scripts/analyze-rel.py` lê cabeçalho, tabela de seções, BSS, tabela de imports e fluxos de relocação sem alterar os arquivos.
 
-| Módulo | ID REL | Seções | Código executável | Seções inicializadas | BSS |
-|---|---:|---:|---:|---:|---:|
-| wlp0.rel | 1 | 22 | 192.280 B | 232.068 B | 0x4144 |
-| wlp1.rel | 2 | 22 | 287.060 B | 311.568 B | 0x4AF4 |
-| wlp2.rel | 3 | 21 | 137.344 B | 176.783 B | 0x304 |
+| Módulo | ID REL | Seções | Código executável | Seções inicializadas | BSS | SHA-1 |
+|---|---:|---:|---:|---:|---:|---|
+| wlp0.rel | 1 | 22 | 192.280 B | 232.068 B | 0x4144 | `cf82697ee0d50ce11602b2b531e844f3d68c7318` |
+| wlp1.rel | 2 | 22 | 287.060 B | 311.568 B | 0x4AF4 | `509f77d903c89472be5590d45ddf65ddb2e93055` |
+| wlp2.rel | 3 | 21 | 137.344 B | 176.783 B | 0x304 | `a160e6651fd50af8471a487b9a187044f683427c` |
 
 ### Dependências observadas nas tabelas de import
 
