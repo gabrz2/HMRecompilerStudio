@@ -86,6 +86,10 @@ jobs:
           assert translator == 32, f"unexpected translator ID: {translator}"
           print(f"gcdiscover + gcbe smoke test passed: {len(blob)} byte GCBE, flags={flags}")
           PY
+          SMOKE_SHA1="$(sha1sum smoke.dol | awk '{print $1}')"
+          python3 scripts/validate-gcbe.py smoke.gcbe --dol-sha1 "$SMOKE_SHA1" --flags 0
+          # The synthetic smoke DOL and its blob are not included in the package.
+          PY
 
       - name: Assemble Arch R PortMaster package
         run: |
