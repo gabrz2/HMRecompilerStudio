@@ -22,7 +22,7 @@ permissions:
 jobs:
   build-arm64:
     name: Build ARM64 launcher and recompilation tools
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-22.04-arm
     steps:
       - name: Checkout HM Recompiler Studio
         uses: actions/checkout@v4
