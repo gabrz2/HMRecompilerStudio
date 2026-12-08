@@ -10,5 +10,5 @@ BLOB="$ROOT/SHADER_CACHE/GYWEE9.gcbe"
 [[ -f "$BLOB" ]] || { echo "Cache ausente. Rode pretranslate-hmawl.sh primeiro." >&2; exit 1; }
 [[ -f "$DISC" ]] || { echo "Imagem não encontrada: $DISC" >&2; exit 1; }
 mkdir -p "$ROOT/SAVES"
-GCBE_BLOB="$BLOB" GCRT_VIRTUAL_TIME=1 GCRT_SAVES="$ROOT/SAVES" GCRT_VERBOSE=1 \
+GCBE_BLOB="$BLOB" GCRT_SAVES="$ROOT/SAVES" GCRT_VERBOSE="${GCRT_VERBOSE:-1}" \
   "$BIN" "$DISC" "$SECONDS_TO_RUN" 2>&1 | tee "$ROOT/headless.log"
