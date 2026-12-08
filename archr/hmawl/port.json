@@ -1,0 +1,27 @@
+{
+  "version": 4,
+  "name": "hmawl.zip",
+  "items": [
+    "Harvest Moon A Wonderful Life.sh",
+    "hmawl/"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Harvest Moon: A Wonderful Life",
+    "porter": ["gabrz2"],
+    "desc": "Experimental native AArch64 recompilation of the GameCube US version for Arch R and R36S. Requires the user's own original game files.",
+    "desc_md": null,
+    "inst": "Requires a user-supplied NTSC-U GYWEE9 RVZ. The main.dol can be supplied for local pretranslation or pretranslated on another Linux AArch64 device.",
+    "inst_md": null,
+    "genres": ["simulation"],
+    "image": {},
+    "rtr": false,
+    "exp": true,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": ["aarch64"],
+    "min_glibc": "2.39"
+  }
+}
