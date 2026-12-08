@@ -39,7 +39,7 @@ O pacote também inclui scripts, configuração inicial, auditoria REL e diagnó
 
 ### Fluxo de pré-tradução local
 
-Com o pacote ARM64 extraído e o DOL exportado pelo aplicativo na mesma pasta:
+Com o pacote Arch R extraído em `/storage/roms/ports/`, o RVZ na pasta HMAWL e o DOL disponível para pré-tradução:
 
 ```sh
 bash scripts/pretranslate-hmawl.sh ./main.dol
@@ -47,7 +47,7 @@ bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
 bash run-hmawl.sh ./HarvestMoon.rvz
 ```
 
-A primeira etapa verifica o SHA-1 do DOL GYWEE9, executa gcdiscover e usa gcbe para criar `SHADER_CACHE/GYWEE9.gcbe`. Os arquivos do jogo permanecem no dispositivo; não são enviados ao GitHub.
+A primeira etapa verifica o SHA-1 do DOL GYWEE9, executa gcdiscover e usa gcbe para criar `SHADER_CACHE/GYWEE9.gcbe`. Também é possível pré-traduzir no Debian AArch64 do celular e copiar `symbols.txt` + `SHADER_CACHE/GYWEE9.gcbe` para o R36S. Os arquivos do jogo permanecem locais; não são enviados ao GitHub.
 
 O launcher depende de SDL2 e OpenGL ES 3.1 e ainda precisa ser testado no Arch R específico do R36S. A primeira triagem headless deve revelar o primeiro bloqueio de boot, DSP/áudio, GX, OSLink ou REL.
 
