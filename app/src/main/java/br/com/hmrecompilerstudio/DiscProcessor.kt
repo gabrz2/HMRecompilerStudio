@@ -83,7 +83,7 @@ class DiscProcessor(private val context: Context) {
             }
             val report = buildString {
                 appendLine("HM RECOMPILER STUDIO — RELATÓRIO")
-                appendLine("Versão: 0.2.0")
+                appendLine("Versão: 0.2.1")
                 appendLine("Formato: ${if (reader is RvzReader) "RVZ" else "ISO"}")
                 appendLine("Game ID: $discId"); appendLine("Título: $title")
                 appendLine("SHA-256 da imagem: $sha")
