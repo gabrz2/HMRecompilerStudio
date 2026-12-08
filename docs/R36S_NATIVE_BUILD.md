@@ -57,6 +57,20 @@ Saídas em build-hmawl/output/:
 
 O script gera diagnóstico; não altera nem recompila os módulos REL offline. O gc-recomp traduz módulos ligados dinamicamente através do mecanismo de OSLink quando o jogo carrega os módulos. Não presumir que isso esteja validado neste título até o teste confirmar.
 
+## Inventário estático do DOL GYWEE9
+
+O DOL enviado para esta etapa tem SHA-1 `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374`, igual ao executável de referência analisado anteriormente. O cabeçalho confirma entry point `0x80003154` e BSS `0x802E8E00 + 0x641A0`.
+
+A análise estática local encontrou:
+- 2.337.216 bytes em seções `text` (584.304 palavras/instruções PowerPC).
+- 12.718 inícios candidatos a função: 9.898 por referências fortes, 2.473 por ponteiros em dados e 347 por lacunas restantes.
+- 582.676 de 584.304 instruções cobertas pela heurística de fluxo de controle (99,7%).
+- 247 tabelas de salto resolvidas.
+- Um único `bctr` não classificado como tabela de salto, em `0x80235DA0`, com `mtctr r12` imediatamente antes. Isso demonstra transferência indireta pelo registrador CTR; não prova, por si só, que exista uma tabela switch ausente.
+- 27 funções sinalizadas com palavra zero durante a exploração heurística.
+
+Esses números medem descoberta estrutural, não a qualidade nem a completude da recompilação. O gcdiscover upstream continua sendo a etapa necessária para gerar o mapa de símbolos no formato aceito pelo gcbe; a cobertura heurística local não substitui esse mapa.
+
 ## Auditoria dos módulos REL extraídos
 
 A auditoria estrutural dos três RELs extraídos do disco US GYWEE9 confirmou os seguintes dados. O script `scripts/analyze-rel.py` lê cabeçalho, tabela de seções, BSS, tabela de imports e fluxos de relocação sem alterar os arquivos.
