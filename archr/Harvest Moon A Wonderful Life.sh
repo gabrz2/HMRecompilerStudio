@@ -1,0 +1,66 @@
+#!/bin/bash
+# PORTMASTER: hmawl.zip, Harvest Moon A Wonderful Life.sh
+# Native experimental GameCube port for Arch R (RK3326/aarch64).
+XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+
+if [ -d "/opt/system/Tools/PortMaster/" ]; then
+    controlfolder="/opt/system/Tools/PortMaster"
+elif [ -d "/opt/tools/PortMaster/" ]; then
+    controlfolder="/opt/tools/PortMaster"
+elif [ -d "$XDG_DATA_HOME/PortMaster/" ]; then
+    controlfolder="$XDG_DATA_HOME/PortMaster"
+else
+    controlfolder="/roms/ports/PortMaster"
+fi
+
+[ -f "$controlfolder/control.txt" ] || {
+    echo "PortMaster control.txt não encontrado: $controlfolder"
+    exit 1
+}
+source "$controlfolder/control.txt"
+[ -f "$controlfolder/mod_${CFW_NAME}.txt" ] && source "$controlfolder/mod_${CFW_NAME}.txt"
+
+GAMEDIR="/$directory/ports/HMAWL"
+cd "$GAMEDIR" || {
+    echo "Pasta do port não encontrada: $GAMEDIR"
+    pm_finish
+    exit 1
+}
+
+# Arch R exposes Wayland + SDL2 GLES and routes audio through PipeWire/PulseAudio.
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland}"
+export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-pulseaudio}"
+
+# Generate the R36S controller mapping and set Arch R compatibility library paths.
+get_controls
+
+DISC="$GAMEDIR/HarvestMoon.rvz"
+DOL="$GAMEDIR/main.dol"
+if [ ! -f "$DISC" ]; then
+    echo "Coloque sua imagem original em: $DISC"
+    pm_finish
+    exit 1
+fi
+if [ ! -f "$DOL" ]; then
+    echo "Coloque o main.dol exportado pelo HM Recompiler Studio em: $DOL"
+    pm_finish
+    exit 1
+fi
+
+if [ ! -s "$GAMEDIR/symbols.txt" ] || [ ! -s "$GAMEDIR/SHADER_CACHE/GYWEE9.gcbe" ]; then
+    echo "Preparando tradução ARM64 do DOL GYWEE9. A primeira execução pode demorar."
+    if ! bash "$GAMEDIR/scripts/pretranslate-hmawl.sh" "$DOL"; then
+        echo "A pré-tradução falhou. Consulte gcdiscover.log e gcbe.log em $GAMEDIR."
+        pm_finish
+        exit 1
+    fi
+fi
+
+mkdir -p "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
+
+# The native frontend creates a fullscreen Wayland window with app_id hmawl_port.
+pm_platform_helper "$GAMEDIR/hmawl_port"
+"$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
+status=$?
+pm_finish
+exit "$status"
