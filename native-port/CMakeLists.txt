@@ -19,6 +19,12 @@ set(STARLET_TESTS OFF CACHE BOOL "" FORCE)
 
 add_subdirectory("${GC_RECOMP_DIR}" gc-recomp)
 
+# The pinned upstream loader.cpp uses std::uint*_t without including <cstdint> itself.
+# Force that standard header for this one target when building with strict Clang.
+if(TARGET gcbe_loader)
+    target_compile_options(gcbe_loader PRIVATE -include cstdint)
+endif()
+
 if(NOT TARGET gcrt_frontend)
     message(FATAL_ERROR "gc-recomp did not create gcrt_frontend; check SDL2 and GLES 3.1 development packages.")
 endif()
