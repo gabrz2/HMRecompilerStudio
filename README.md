@@ -47,7 +47,7 @@ bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
 bash run-hmawl.sh ./HarvestMoon.rvz
 ```
 
-A primeira etapa verifica o SHA-1 do DOL GYWEE9, executa gcdiscover e usa gcbe para criar `SHADER_CACHE/GYWEE9.gcbe`. Também é possível pré-traduzir no Debian AArch64 do celular e copiar `symbols.txt` + `SHADER_CACHE/GYWEE9.gcbe` para o R36S. Os arquivos do jogo permanecem locais; não são enviados ao GitHub.
+A primeira etapa verifica o SHA-1 do DOL GYWEE9, executa gcdiscover e usa gcbe para criar `SHADER_CACHE/GYWEE9.gcbe`. O arquivo gerado passa por `scripts/validate-gcbe.py`, que confere cabeçalho, versão, flags, hash, limites das tabelas, funções, imports e relocations. Também é possível pré-traduzir no Debian AArch64 do celular e copiar `symbols.txt` + `SHADER_CACHE/GYWEE9.gcbe` para o R36S. Os arquivos do jogo permanecem locais; não são enviados ao GitHub.
 
 O launcher depende de SDL2 e OpenGL ES 3.1 e ainda precisa ser testado no Arch R específico do R36S. A primeira triagem headless deve revelar o primeiro bloqueio de boot, DSP/áudio, GX, OSLink ou REL.
 
