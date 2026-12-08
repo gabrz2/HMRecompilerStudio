@@ -11,8 +11,8 @@ android {
         applicationId = "br.com.hmrecompilerstudio"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     compileOptions {
@@ -26,5 +26,5 @@ android {
 
 dependencies {
     implementation("androidx.activity:activity-ktx:1.9.3")
-    implementation("com.github.luben:zstd-jni:1.5.6-9")
+    implementation("com.github.luben:zstd-jni:1.5.6-9@aar")
 }
