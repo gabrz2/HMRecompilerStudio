@@ -26,6 +26,8 @@ git -C "$GC_DIR" submodule update --init --recursive
 mkdir -p "$BUILD"
 echo "Configurando frontend SDL2/OpenGL ES 3.1…"
 cmake -S "$ROOT/native-port" -B "$BUILD" -G Ninja \
+  -DCMAKE_C_COMPILER=clang \
+  -DCMAKE_CXX_COMPILER=clang++ \
   -DCMAKE_BUILD_TYPE=Release \
   -DGC_RECOMP_DIR="$GC_DIR"
 
