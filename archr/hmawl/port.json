@@ -22,6 +22,6 @@
     "availability": "full",
     "reqs": [],
     "arch": ["aarch64"],
-    "min_glibc": "2.39"
+    "min_glibc": "2.35"
   }
 }
