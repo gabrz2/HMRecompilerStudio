@@ -17,10 +17,10 @@ Aplicativo Android para preparar a engenharia reversa e a futura recompilação 
 - Exportação do DOL, relatório TXT e ZIP dos módulos REL.
 
 ### Estado do port nativo
-- Fonte do launcher SDL2/GLES e integração CMake com gc-recomp adicionadas em `native-port/`.
-- Workflow para compilar em runner Linux ARM64 adicionado em `.github/workflows/r36s-native-build.yml`.
-- Launcher nativo compilado com sucesso em runner Linux ARM64 e validado como ELF64 Machine AArch64. O artefato `hmawl-r36s-arm64-launcher` foi gerado no Actions run 5 (commit `8aee29a`).
-- Ainda falta gerar a imagem `.gcbe` a partir do DOL deste jogo e executar a primeira inicialização. Boot, DSP/áudio, GX, RELs, controles, compatibilidade de bibliotecas e desempenho no R36S permanecem sem validação.
+- Launcher SDL2/GLES compilado e validado como ELF64 AArch64.
+- `gcdiscover`, `gcbe` e `gc-headless-gcbe` agora fazem parte do build ARM64 em preparação; a nova execução está no workflow `.github/workflows/r36s-native-build.yml`.
+- O script `scripts/pretranslate-hmawl.sh` usa o DOL local, gera `symbols.txt` e pré-traduz `GYWEE9.gcbe` com SHA-1 conferido.
+- A primeira inicialização, compatibilidade de DSP/áudio, GX, RELs, controles, dependências do Arch R e desempenho ainda precisam ser testados no hardware.
 
 A contagem de candidatos a função é heurística e não representa uma análise CFG completa. A extração dos arquivos não significa que o jogo já esteja recompilado ou jogável no R36S.
 
@@ -34,9 +34,13 @@ Imagem GameCube US identificada como `GYWEE9`:
 
 Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. O APK Debug 0.2.1 foi compilado com sucesso pelo GitHub Actions (run 38, commit `9e1f97c`) e inspecionado para confirmar as bibliotecas nativas Zstandard Android; isso valida o pacote de análise ISO/RVZ, não a execução do jogo recompilado.
 
+## Auditoria dos módulos REL
+
+Veja [docs/REL_MODULE_AUDIT.md](docs/REL_MODULE_AUDIT.md) para a validação de cabeçalhos, seções, endereços de patch e dependências dos três módulos. O relatório separa 32.668 registros de controle/relocação de 32.637 patches efetivos.
+
 ## Engenharia do port nativo
 
-Consulte [docs/GC_RECOMP_INTEGRATION.md](docs/GC_RECOMP_INTEGRATION.md) para o fluxo gc-recomp/ARM64, tratamento de RELs e riscos de áudio/GX. O perfil estático medido do DOL, das funções e das jump tables está em [docs/HMAWL_BINARY_PROFILE.md](docs/HMAWL_BINARY_PROFILE.md). O passo a passo para gerar o primeiro blob AArch64 e executar triagem headless está em [docs/R36S_NATIVE_BUILD.md](docs/R36S_NATIVE_BUILD.md) e [scripts/build-hmawl-gcbe.sh](scripts/build-hmawl-gcbe.sh). O launcher SDL2/GLES experimental está em [native-port](native-port) e pode ser compilado por [scripts/build-hmawl-frontend.sh](scripts/build-hmawl-frontend.sh). O layout de execução e o script de inicialização estão em [docs/R36S_RUNTIME_LAYOUT.md](docs/R36S_RUNTIME_LAYOUT.md) e [run-hmawl.sh](run-hmawl.sh). A configuração inicial do jogo está em [game-config/README.md](game-config/README.md).
+Consulte [docs/GC_RECOMP_INTEGRATION.md](docs/GC_RECOMP_INTEGRATION.md) para o fluxo gc-recomp/ARM64, tratamento de RELs e riscos de áudio/GX. O perfil estático medido do DOL, das funções e das jump tables está em [docs/HMAWL_BINARY_PROFILE.md](docs/HMAWL_BINARY_PROFILE.md). O passo a passo para gerar o primeiro blob AArch64 e executar triagem headless está em [docs/R36S_NATIVE_BUILD.md](docs/R36S_NATIVE_BUILD.md) e [scripts/build-hmawl-gcbe.sh](scripts/build-hmawl-gcbe.sh). O launcher SDL2/GLES está em [native-port](native-port). O build ARM64 inclui o launcher e as ferramentas gcdiscover/gcbe/headless; o script para gerar o cache local está em [scripts/pretranslate-hmawl.sh](scripts/pretranslate-hmawl.sh). O layout de execução e o script de inicialização estão em [docs/R36S_RUNTIME_LAYOUT.md](docs/R36S_RUNTIME_LAYOUT.md) e [run-hmawl.sh](run-hmawl.sh). A configuração inicial do jogo está em [game-config/README.md](game-config/README.md).
 
 ## Compilação
 
