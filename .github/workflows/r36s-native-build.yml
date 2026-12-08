@@ -41,9 +41,38 @@ jobs:
           git -C "$RUNNER_TEMP/gc-recomp" fetch --depth 1 origin "$GC_RECOMP_REF"
           git -C "$RUNNER_TEMP/gc-recomp" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/gc-recomp" submodule update --init --recursive
-          git -C "$RUNNER_TEMP/gc-recomp" apply "$GITHUB_WORKSPACE/patches/gc-recomp-hle-oscontext-imports.patch"
-          grep -q '"hle_OSSaveContext"' "$RUNNER_TEMP/gc-recomp/backend/loader.cpp"
-          grep -q '"hle_OSLoadContext"' "$RUNNER_TEMP/gc-recomp/backend/loader.cpp"
+          python3 - "$RUNNER_TEMP/gc-recomp/backend/loader.cpp" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          old_context = """void gcbe_psq_st(gc_ctx* c, uint32_t ea, uint32_t w, uint32_t i, double ps0, double ps1) {
+              gc_psq_st(c, gc_mem, ea, w, i, ps0, ps1);
+          }
+
+          } // extern \"C\""""
+          new_context = """void gcbe_psq_st(gc_ctx* c, uint32_t ea, uint32_t w, uint32_t i, double ps0, double ps1) {
+              gc_psq_st(c, gc_mem, ea, w, i, ps0, ps1);
+          }
+
+          // These context HLEs live in gcrt's OS fiber implementation. Bind them directly;
+          // they are not necessarily exported in the executable's dynamic symbol table for dlsym.
+          void hle_OSSaveContext(gc_ctx* c);
+          void hle_OSLoadContext(gc_ctx* c);
+
+          } // extern \"C\""""
+          old_imports = '''    {"hle_OSNotifyLink", (const void*)&hle_OSNotifyLink}, {"hle_OSNotifyUnlink", (const void*)&hle_OSNotifyUnlink},'''
+          new_imports = '''    {"hle_OSSaveContext", (const void*)&hle_OSSaveContext}, {"hle_OSLoadContext", (const void*)&hle_OSLoadContext},
+              {"hle_OSNotifyLink", (const void*)&hle_OSNotifyLink}, {"hle_OSNotifyUnlink", (const void*)&hle_OSNotifyUnlink},'''
+          if source.count(old_context) != 1:
+              raise SystemExit("Expected exactly one gcbe_psq_st extern-C block; upstream loader changed.")
+          if source.count(old_imports) != 1:
+              raise SystemExit("Expected exactly one OSNotify runtime-import line; upstream loader changed.")
+          source = source.replace(old_context, new_context, 1).replace(old_imports, new_imports, 1)
+          path.write_text(source)
+          assert '"hle_OSSaveContext"' in source and '"hle_OSLoadContext"' in source
+          print("Patched runtime import table: OSSaveContext/OSLoadContext")
+          PY
 
       - name: Configure native frontend with Clang
         run: |
