@@ -126,7 +126,7 @@ def main():
     if args.json_path:
         with open(args.json_path, "w", encoding="utf-8") as f:
             json.dump(reports, f, indent=2)
-            f.write("\\n")
+            f.write("\n")
         print(f"JSON salvo em {args.json_path}")
 
 if __name__ == "__main__":
