@@ -11,6 +11,7 @@ on:
       - "scripts/analyze-rel.py"
       - "game-config/**"
       - "run-hmawl.sh"
+      - "archr/**"
       - ".github/workflows/r36s-native-build.yml"
 
 permissions:
@@ -50,61 +51,75 @@ jobs:
         run: |
           cmake --build build-r36s --parallel 3 --target hmawl_port gcdiscover gcbe gc-headless-gcbe
 
-      - name: Assemble portable ARM64 folder
+      - name: Assemble Arch R PortMaster package
         run: |
           set -euo pipefail
-          mkdir -p dist/game-config dist/scripts
-          cp build-r36s/hmawl_port dist/
+          mkdir -p dist/HMAWL/scripts dist/HMAWL/game-config
+          cp "archr/Harvest Moon A Wonderful Life.sh" dist/
+          cp archr/HMAWL/port.json dist/HMAWL/
+          cp archr/HMAWL/README-ARCHR.md dist/HMAWL/
+          cp build-r36s/hmawl_port dist/HMAWL/
           for name in gcdiscover gcbe gc-headless-gcbe; do
             source="$(find build-r36s -type f -name "$name" -perm /111 -print -quit)"
             test -n "$source"
-            cp "$source" "dist/$name"
+            cp "$source" "dist/HMAWL/$name"
           done
-          cp game-config/game.cfg dist/game-config/
-          cp run-hmawl.sh dist/
-          cp scripts/pretranslate-hmawl.sh dist/scripts/
-          cp scripts/run-hmawl-headless.sh dist/scripts/
-          cp scripts/analyze-rel.py dist/scripts/
-          cat > dist/LEIA-ME.txt <<'EOF'
-          HMAWL — pacote experimental Linux ARM64
-          
-          Ferramentas:
-          - gcdiscover: descobre funções do main.dol e escreve symbols.txt
-          - gcbe: traduz DOL PowerPC para blob AArch64
-          - gc-headless-gcbe: triagem do boot sem vídeo/áudio
-          - hmawl_port: launcher SDL2/OpenGL ES
-          
-          1. Copie o main.dol exportado para esta pasta.
-          2. Copie sua imagem original como HarvestMoon.rvz (ou informe outro caminho).
-          3. Rode: bash scripts/pretranslate-hmawl.sh ./main.dol
-          4. Rode: bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
-          5. Se a triagem passar: bash run-hmawl.sh ./HarvestMoon.rvz
-          Auditoria REL: python3 scripts/analyze-rel.py HM-REL-Modules.zip --dol main.dol
-          
-          O DOL GYWEE9 deve ter SHA-1 1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374.
-          symbols.txt e SHADER_CACHE/GYWEE9.gcbe são criados localmente.
-          Não inclui ISO/RVZ, DOL, REL, assets ou conteúdo proprietário do jogo.
-          A compilação ainda não comprova compatibilidade ou jogabilidade no R36S.
-          EOF
-          chmod +x dist/hmawl_port dist/gcdiscover dist/gcbe dist/gc-headless-gcbe dist/scripts/*.sh dist/scripts/analyze-rel.py
+          cp game-config/game.cfg dist/HMAWL/game-config/
+          cp run-hmawl.sh dist/HMAWL/
+          cp scripts/pretranslate-hmawl.sh dist/HMAWL/scripts/
+          cp scripts/run-hmawl-headless.sh dist/HMAWL/scripts/
+          cp scripts/analyze-rel.py dist/HMAWL/scripts/
+          cat > dist/LEIA-ME-PORTMASTER.txt <<'EOF'
+          HMAWL — pacote experimental Arch R / R36S (AArch64)
 
-      - name: Verify AArch64 executables and dependencies
+          Copie os itens do pacote para /storage/roms/ports/:
+          - Harvest Moon A Wonderful Life.sh
+          - HMAWL/
+
+          Depois, coloque seus próprios arquivos em HMAWL/:
+          - main.dol (exportado do HM Recompiler Studio)
+          - HarvestMoon.rvz (sua imagem original GameCube)
+
+          Abra Ports -> Harvest Moon: A Wonderful Life.
+          A primeira execução gera symbols.txt e SHADER_CACHE/GYWEE9.gcbe localmente.
+
+          Esse pacote não inclui arquivos proprietários do jogo. A compilação do runtime
+          não garante que o jogo já inicialize ou seja jogável no R36S.
+          EOF
+          chmod +x "dist/Harvest Moon A Wonderful Life.sh" dist/HMAWL/hmawl_port \
+            dist/HMAWL/gcdiscover dist/HMAWL/gcbe dist/HMAWL/gc-headless-gcbe \
+            dist/HMAWL/run-hmawl.sh dist/HMAWL/scripts/*.sh dist/HMAWL/scripts/analyze-rel.py
+
+      - name: Verify AArch64 executables and dynamic dependencies
         run: |
           set -euo pipefail
           for name in hmawl_port gcdiscover gcbe gc-headless-gcbe; do
-            file "dist/$name"
-            readelf -h "dist/$name" | grep -E 'Class:|Machine:'
-            if ldd "dist/$name" | grep -q "not found"; then
-              ldd "dist/$name"
+            file "dist/HMAWL/$name"
+            readelf -h "dist/HMAWL/$name" | grep -E 'Class:|Machine:'
+            if ldd "dist/HMAWL/$name" | grep -q "not found"; then
+              ldd "dist/HMAWL/$name"
               exit 1
             fi
           done
-          ldd dist/hmawl_port
+          ldd dist/HMAWL/hmawl_port
 
-      - name: Upload complete R36S ARM64 toolchain
+      - name: Validate PortMaster package metadata
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("dist/HMAWL/port.json")
+          data = json.loads(p.read_text())
+          assert data["name"] == "hmawl.zip"
+          assert data["attr"]["arch"] == "aarch64"
+          assert "Harvest Moon A Wonderful Life.sh" in data["items"]
+          assert "HMAWL/" in data["items"]
+          print("PortMaster metadata OK")
+          PY
+
+      - name: Upload Arch R PortMaster package
         uses: actions/upload-artifact@v4
         with:
-          name: hmawl-r36s-arm64-toolchain
+          name: hmawl-r36s-archr-portmaster
           path: dist/
           if-no-files-found: error
           retention-days: 14
