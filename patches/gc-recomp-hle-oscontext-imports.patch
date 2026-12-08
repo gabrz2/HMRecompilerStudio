@@ -4,7 +4,6 @@ diff --git a/backend/loader.cpp b/backend/loader.cpp
 @@ -34,4 +34,8 @@ void gcbe_psq_st(gc_ctx* c, uint32_t ea, uint32_t w, uint32_t i, double ps0, double ps1) {
      gc_psq_st(c, gc_mem, ea, w, i, ps0, ps1);
  }
-+
 +// These context HLEs live in gcrt's OS fiber implementation. Bind them directly:
 +// they are not necessarily exported in the executable's dynamic symbol table for dlsym.
 +void hle_OSSaveContext(gc_ctx* c);
