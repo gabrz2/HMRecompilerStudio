@@ -37,7 +37,7 @@ Antes do launcher gráfico, execute:
 bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
 ```
 
-Guarde `gcdiscover.log`, `gcbe.log` e `headless.log`. Para o cache pré-traduzido, os dois primeiros logs já acompanham o pacote; o log novo mais importante é `headless.log`. O modo headless decodifica o fluxo GX sem desenhar vídeo e sem saída de áudio; serve para identificar o primeiro bloqueio de inicialização.
+Guarde `gcdiscover.log`, `gcbe.log` e `headless.log`. Para o cache pré-traduzido, os dois primeiros logs já acompanham o pacote; o log novo mais importante é `headless.log`. O script não força `GCRT_VIRTUAL_TIME`: ele usa o temporizador de tempo real para permitir que o boot chegue aos retraces. O modo headless decodifica o fluxo GX sem desenhar vídeo e sem saída de áudio; serve para identificar o primeiro bloqueio de inicialização.
 
 ## Launcher gráfico
 
@@ -67,7 +67,7 @@ A estrutura e o hash do blob foram validados. O ZIP de cache gerado contém `sym
 
 O runtime abriu o disco, iniciou em `0x80003154`, executou GX e usou framebuffer 640×448. O REL ID 2 (`wlp1.rel`) foi traduzido dinamicamente com 1.355 funções. O microcódigo DSP foi reconhecido como early AX (`64bc6168`), embora a rotina de inicialização do OS use o fallback de boot ROM. A simulação curta concluiu 10 segundos; o teste prolongado atingiu 34,1 segundos de jogo, 2.018 fields e 1.290 draws antes do limite externo de execução. Não houve fatal error observado, mas também não foi confirmada a tela de título ou o jogo interativo. Relatório: [HEADLESS_QEMU_GYWEE9.md](HEADLESS_QEMU_GYWEE9.md).
 
-## O que falta comprovar
+## Resultado do primeiro boot headless em QEMU\n\nO DOL GYWEE9 foi carregado no runtime ARM64 via QEMU user-mode por 30 segundos de tempo de jogo. O XFB reportou 640×448, 1.704 campos e 1.124 draws; `wlp1.rel` (module ID 2) foi traduzido dinamicamente com 1.355 funções. O log reporta o código de init DSP `d3d8d1ad` como não modelado e identifica microcódigo `early AX`. O resultado é um primeiro boot headless, não a validação do frontend ou do hardware real. Detalhes em [QEMU_HEADLESS_GYWEE9.md](QEMU_HEADLESS_GYWEE9.md).\n\n## O que falta comprovar
 
 - Pré-tradução do DOL GYWEE9 real.
 - Boot no runtime com a imagem RVZ real.
