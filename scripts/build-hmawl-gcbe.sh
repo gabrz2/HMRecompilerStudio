@@ -32,7 +32,7 @@ fi
 ARCH="$(uname -m)"
 case "$ARCH" in aarch64|arm64) ;; *) echo "Arquitetura atual: $ARCH. Este build deve ser executado em Linux AArch64." >&2; exit 1;; esac
 
-for cmd in git cmake ninja c++ python3; do
+for cmd in git cmake ninja clang clang++ python3; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Dependência ausente: $cmd" >&2; exit 1; }
 done
 
