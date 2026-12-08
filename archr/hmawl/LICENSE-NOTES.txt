@@ -1,0 +1,6 @@
+This port bundles native binaries built from:
+- gc-recomp: GNU General Public License v3.0 (GPL-3.0)
+- Starlet runtime: GNU General Public License v3.0 (GPL-3.0)
+- sbc-port-overlay, when linked by the build: MIT License
+
+The exact upstream license texts are copied by GitHub Actions from the pinned source checkouts. No game image, DOL, REL modules, saves or assets are included.
