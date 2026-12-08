@@ -8,7 +8,7 @@ Copie:
 - `Harvest Moon A Wonderful Life.sh` para `/storage/roms/ports/`
 - `hmawl/` para `/storage/roms/ports/hmawl/`
 
-Adicione sua imagem original como `hmawl/HarvestMoon.rvz`. Para pré-tradução no R36S, coloque também `hmawl/main.dol`; caso gere o cache em outro Linux AArch64, copie `symbols.txt` e `SHADER_CACHE/GYWEE9.gcbe` para a pasta hmawl e dispense o DOL separado no console.
+Adicione sua imagem original como `hmawl/HarvestMoon.rvz`. O pacote pré-traduzido GYWEE9 já inclui `symbols.txt` e `SHADER_CACHE/GYWEE9.gcbe`, portanto não precisa de `main.dol` separado no console. O launcher gráfico define `game.symbols = "symbols.txt"`, o que faz o frontend validar e reutilizar o cache com flags correspondentes em vez de redescobrir as funções no aparelho.
 
 ## Inicialização
 
@@ -39,4 +39,4 @@ Envie `archr-diagnostic.txt`, `gcdiscover.log`, `gcbe.log` e `headless.log` quan
 
 A compilação inclui licenças upstream de gc-recomp (GPL-3.0), Starlet (GPL-3.0) e sbc-port-overlay (MIT), quando ligada. O pacote não contém ISO/RVZ, DOL, REL, saves ou assets proprietários.
 
-**Limite atual:** o launcher, gcdiscover, gcbe e headless runner compilam e passam no smoke test sintético; o DOL GYWEE9 real e o jogo ainda não foram executados no R36S.
+**Limite atual:** o DOL real GYWEE9 foi recompilado para GCBE e o runtime AArch64 executou a RVZ por 30 segundos sob QEMU user-mode, com XFB 640×448 e tradução dinâmica de `wlp1.rel`. Isso é um primeiro boot headless; ainda não valida vídeo SDL2/GLES, áudio DSP correto, os outros RELs ou desempenho no R36S físico. O DSP reporta o init code `d3d8d1ad` como não modelado.
