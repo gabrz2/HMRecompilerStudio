@@ -89,6 +89,10 @@ A resolução de jump tables é crítica para não perder blocos de switch e flu
 
 Esses módulos precisam ser verificados no runtime após OSLink. A extração dos arquivos não equivale a tradução ou execução dos RELs.
 
+## Resultado da primeira tradução real
+
+O gcdiscover upstream descobriu 12.087 funções (243 jump tables, 2 indireções não resolvidas). O gcbe emitiu 12.157 funções e 20.203.760 bytes AArch64, processou 582.916 instruções, reportou 5.148 valores spill, 66 spin loops e zero instruções inválidas. O blob `GYWEE9.gcbe` tem 20.637.936 bytes e SHA-256 `6b73fc7130d8692fd3d3b3cc346b76e30d2e1694b6bba4ebc91a3163631bd049`. Essa é a primeira tradução binária real do DOL; não é ainda um teste de boot.
+
 ## Próximas verificações
 
 1. Comparar a descoberta heurística acima com a saída do gcdiscover upstream.
