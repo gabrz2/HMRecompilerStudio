@@ -8,7 +8,7 @@ GC_DIR="${GC_RECOMP_DIR:-$WORK/gc-recomp}"
 GC_RECOMP_REF="${GC_RECOMP_REF:-f0478559373feaa08deac2a4a5f117d978b6cf21}"
 BUILD="${HM_FRONTEND_BUILD:-$ROOT/build-hmawl-frontend}"
 
-for cmd in git cmake ninja c++; do
+for cmd in git cmake ninja clang clang++; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "Dependência ausente: $cmd" >&2; exit 1; }
 done
 
