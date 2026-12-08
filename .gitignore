@@ -5,3 +5,7 @@ local.properties
 *.iml
 .idea/
 .DS_Store
+
+# Native recompilation output and cloned dependencies
+/build-hmawl/
+/third_party/gc-recomp/
