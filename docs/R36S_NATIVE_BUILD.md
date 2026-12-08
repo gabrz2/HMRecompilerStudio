@@ -63,6 +63,10 @@ A primeira tradução do DOL real foi realizada localmente com as ferramentas ho
 
 A estrutura e o hash do blob foram validados. O ZIP de cache gerado contém `symbols.txt` e `SHADER_CACHE/GYWEE9.gcbe`; extraia diretamente na pasta `hmawl/` do R36S. Relatório detalhado: [GYWEE9_FIRST_RECOMPILATION.md](GYWEE9_FIRST_RECOMPILATION.md).
 
+## Resultado headless inicial com o RVZ GYWEE9 real
+
+O runtime abriu o disco, iniciou em `0x80003154`, executou GX e usou framebuffer 640×448. O REL ID 2 (`wlp1.rel`) foi traduzido dinamicamente com 1.355 funções. O microcódigo DSP foi reconhecido como early AX (`64bc6168`), embora a rotina de inicialização do OS use o fallback de boot ROM. A simulação curta concluiu 10 segundos; o teste prolongado atingiu 34,1 segundos de jogo, 2.018 fields e 1.290 draws antes do limite externo de execução. Não houve fatal error observado, mas também não foi confirmada a tela de título ou o jogo interativo. Relatório: [HEADLESS_QEMU_GYWEE9.md](HEADLESS_QEMU_GYWEE9.md).
+
 ## O que falta comprovar
 
 - Pré-tradução do DOL GYWEE9 real.
