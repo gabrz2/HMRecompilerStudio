@@ -61,6 +61,8 @@ fi
 
 echo "[1/4] Configurando gc-recomp para AArch64 nativo…"
 cmake -S "$GC_DIR" -B "$BUILD" -G Ninja \
+  -DCMAKE_C_COMPILER=clang \
+  -DCMAKE_CXX_COMPILER=clang++ \
   -DCMAKE_BUILD_TYPE=Release \
   -DGC_BUILD_RECOMPILER=ON \
   -DGC_BACKEND=ON \
