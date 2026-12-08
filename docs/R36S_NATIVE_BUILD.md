@@ -64,7 +64,7 @@ Resultado já verificado nos arquivos enviados: 32.668 registros, dos quais 32.6
 
 ## Integração PortMaster do Arch R
 
-O pacote tem um script `Harvest Moon A Wonderful Life.sh` e a pasta `HMAWL/` na organização esperada pela lista Ports. Copie o script para `/storage/roms/ports/` e HMAWL para `/storage/roms/ports/HMAWL/`. Consulte [ARCHR_PORTMASTER.md](ARCHR_PORTMASTER.md) para o fluxo de inicialização e diagnóstico.
+O pacote tem um script `Harvest Moon A Wonderful Life.sh` e a pasta `HMAWL/` na organização esperada pela lista Ports. Copie o script para `/storage/roms/ports/` e HMAWL para `/storage/roms/ports/HMAWL/`. Consulte [ARCHR_PORTMASTER.md](ARCHR_PORTMASTER.md) para o fluxo de inicialização e diagnóstico. Para verificar o ambiente do console antes de tentar o jogo, execute `bash scripts/check-archr.sh`.
 
 ## Estado de validação
 
