@@ -48,7 +48,7 @@ def parse_rel(path):
         "bss_size":u32(data,0x20),"rel_offset":u32(data,0x24),
         "imp_offset":u32(data,0x28),"imp_size":u32(data,0x2C),
         "prolog_section":data[0x30],"epilog_section":data[0x31],
-        "unresolved_section":data[0x32],"bss_section":data[0x33],
+        "unresolved_section":data[0x32],"bss_section_field_on_disk":data[0x33],
         "prolog_offset":u32(data,0x34),"epilog_offset":u32(data,0x38),
         "unresolved_offset":u32(data,0x3C),"align":u32(data,0x40),
         "bss_align":u32(data,0x44),"fix_size":u32(data,0x48)
@@ -69,9 +69,23 @@ def parse_rel(path):
         sections.append({"index":i,"offset":off,"size":size,
                          "executable":bool(raw&1),"bss":off==0 and size>0})
 
+    bss_sections=[s for s in sections if s["bss"]]
+    exec_sections=[s for s in sections if s["executable"] and not s["bss"]]
+    initialized_data_sections=[s for s in sections if s["offset"] and not s["executable"]]
+    bss_total=sum(s["size"] for s in bss_sections)
+    structural_errors=[]
+    if bss_total != h["bss_size"]:
+        structural_errors.append(f"{path}: soma das seções BSS ({bss_total}) difere do bss_size do cabeçalho ({h['bss_size']})")
+    # gc-recomp converts linked REL sections to a synthetic DOL: max 7 executable and 11 initialized-data sections.
+    # BSS is supplied separately to the DOL builder and is not counted as initialized data.
+    if len(exec_sections) > 7:
+        structural_errors.append(f"{path}: {len(exec_sections)} seções executáveis excedem o limite runtime 7")
+    if len(initialized_data_sections) > 11:
+        structural_errors.append(f"{path}: {len(initialized_data_sections)} seções de dados excedem o limite runtime 11")
+
     imports=[struct.unpack_from(">II",data,p)
              for p in range(h["imp_offset"],h["imp_offset"]+h["imp_size"],8)]
-    streams,relocations,types,errors=[],[],collections.Counter(),[]
+    streams,relocations,types,errors=[],[],collections.Counter(),list(structural_errors)
     for target,reloc_offset in imports:
         if reloc_offset+8>len(data):
             raise ValueError(f"{path}: stream inválido em 0x{reloc_offset:X}")
@@ -121,6 +135,10 @@ def parse_rel(path):
     return {"file":os.path.basename(path),"size":len(data),
             "sha1":hashlib.sha1(data).hexdigest(),**h,"sections":sections,
             "imports":streams,"relocations":relocations,
+            "bss_sections":bss_sections,"bss_section_field_on_disk":h["bss_section_field_on_disk"],
+            "executable_section_count":len(exec_sections),
+            "initialized_data_section_count":len(initialized_data_sections),
+            "bss_section_count":len(bss_sections),
             "type_counts":dict(sorted(types.items())),"records":sum(types.values()),
             "relocation_entries":sum(v for t,v in types.items() if t not in (END,SECTION,NOP)),
             "errors":errors}
@@ -168,6 +186,8 @@ def main():
         initialized=sum(s["size"] for s in r["sections"] if s["offset"])
         print(f"{r['file']}: id={r['module_id']} v{r['version']} size={r['size']} sections={r['num_sections']}")
         print(f"  executável={executable} inicializado={initialized} BSS={r['bss_size']} SHA-1={r['sha1']}")
+        print(f"  seções carregáveis: executáveis={r['executable_section_count']} dados={r['initialized_data_section_count']} BSS={r['bss_section_count']}")
+        print(f"  BSS header={r['bss_size']} soma das seções={sum(s['size'] for s in r['bss_sections'])}; byte 0x33 no arquivo={r['bss_section_field_on_disk']} (índice runtime após OSLink)")
         print(f"  registros={r['records']} relocations reais={r['relocation_entries']} tipos={r['type_counts']}")
         for imp in r["imports"]:
             print(f"  importa módulo {imp['target_module']}: registros={imp['records']} relocations={imp['relocations']} NOP={imp['nops']} SECTION={imp['section_markers']} END={imp['end_markers']}")
