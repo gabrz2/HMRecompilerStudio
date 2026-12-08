@@ -8,10 +8,10 @@ DOL="$(realpath "$DOL")"
 EXPECTED_SHA1="1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374"
 
 for tool in sha1sum python3; do command -v "$tool" >/dev/null 2>&1 || { echo "Dependência ausente: $tool" >&2; exit 1; }; done
-GC_DISCOVER="$(command -v gcdiscover || true)"
-GCBE="$(command -v gcbe || true)"
-[[ -n "$GC_DISCOVER" ]] || GC_DISCOVER="$ROOT/gcdiscover"
-[[ -n "$GCBE" ]] || GCBE="$ROOT/gcbe"
+GC_DISCOVER="$ROOT/gcdiscover"
+GCBE="$ROOT/gcbe"
+[[ -x "$GC_DISCOVER" ]] || GC_DISCOVER="$(command -v gcdiscover || true)"
+[[ -x "$GCBE" ]] || GCBE="$(command -v gcbe || true)"
 [[ -x "$GC_DISCOVER" && -x "$GCBE" ]] || { echo "gcdiscover/gcbe ausentes. Use o pacote ARM64 completo." >&2; exit 1; }
 [[ -f "$DOL" ]] || { echo "main.dol não encontrado: $DOL" >&2; exit 1; }
 
