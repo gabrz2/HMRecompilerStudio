@@ -47,6 +47,10 @@ Veja [guia Arch R](docs/ARCHR_PORTMASTER.md) e [passos de pré-tradução](docs/
 
 O DOL real passou por `gcdiscover` e `gcbe` em um host Linux x86-64. Foram traduzidas 12.157 funções para um blob GCBE AArch64 de 20.637.936 bytes, com 42 imports, 29.650 relocations e zero instruções inválidas reportadas. O cabeçalho, SHA-1 do DOL, offsets, funções, imports e relocations foram validados. A análise comparativa e as ressalvas estão em [GYWEE9_REAL_TRANSLATION.md](docs/GYWEE9_REAL_TRANSLATION.md). O pacote local pré-traduzido contém apenas símbolos, blob e logs — sem DOL, REL ou RVZ.
 
+## Áudio em headless
+
+Uma captura parcial de 33,38 s gerou amostras WAV não nulas a partir de aproximadamente 24,5 s, indicando atividade do modelo early AX e do caminho AI DMA. O áudio não foi ouvido/comparado ao original; qualidade e sincronização no R36S permanecem pendentes.
+
 ## Limites atuais
 
 <badge color="warning">Experimental — ainda não é um port jogável confirmado</badge>
