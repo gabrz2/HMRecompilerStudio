@@ -7,6 +7,7 @@ on:
       - "native-port/**"
       - "scripts/build-hmawl-frontend.sh"
       - "scripts/pretranslate-hmawl.sh"
+      - "scripts/validate-gcbe.py"
       - "scripts/run-hmawl-headless.sh"
       - "scripts/analyze-rel.py"
       - "scripts/check-archr.sh"
@@ -102,6 +103,7 @@ jobs:
           cp game-config/game.cfg dist/HMAWL/game-config/
           cp run-hmawl.sh dist/HMAWL/
           cp scripts/pretranslate-hmawl.sh dist/HMAWL/scripts/
+          cp scripts/validate-gcbe.py dist/HMAWL/scripts/
           cp scripts/run-hmawl-headless.sh dist/HMAWL/scripts/
           cp scripts/analyze-rel.py dist/HMAWL/scripts/
           cp scripts/check-archr.sh dist/HMAWL/scripts/
@@ -124,7 +126,7 @@ jobs:
           EOF
           chmod +x "dist/Harvest Moon A Wonderful Life.sh" dist/HMAWL/hmawl_port \
             dist/HMAWL/gcdiscover dist/HMAWL/gcbe dist/HMAWL/gc-headless-gcbe \
-            dist/HMAWL/run-hmawl.sh dist/HMAWL/scripts/*.sh dist/HMAWL/scripts/analyze-rel.py
+            dist/HMAWL/run-hmawl.sh dist/HMAWL/scripts/*.sh dist/HMAWL/scripts/analyze-rel.py dist/HMAWL/scripts/validate-gcbe.py
 
       - name: Validate shell and Python helper scripts
         run: |
@@ -133,7 +135,7 @@ jobs:
           bash -n dist/HMAWL/scripts/pretranslate-hmawl.sh
           bash -n dist/HMAWL/scripts/run-hmawl-headless.sh
           bash -n dist/HMAWL/scripts/check-archr.sh
-          python3 -c "import ast, pathlib; ast.parse(pathlib.Path('dist/HMAWL/scripts/analyze-rel.py').read_text())"
+          python3 -c "import ast, pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in ['dist/HMAWL/scripts/analyze-rel.py', 'dist/HMAWL/scripts/validate-gcbe.py']]"
           python3 -m json.tool dist/HMAWL/port.json >/dev/null
 
       - name: Verify AArch64 executables and dynamic dependencies
