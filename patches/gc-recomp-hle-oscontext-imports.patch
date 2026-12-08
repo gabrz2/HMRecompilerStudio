@@ -1,8 +1,7 @@
 diff --git a/backend/loader.cpp b/backend/loader.cpp
 --- a/backend/loader.cpp
 +++ b/backend/loader.cpp
-@@
- void gcbe_psq_st(gc_ctx* c, uint32_t ea, uint32_t w, uint32_t i, double ps0, double ps1) {
+@@ -33,5 +33,10 @@ void gcbe_psq_st(gc_ctx* c, uint32_t ea, uint32_t w, uint32_t i, double ps0, double ps1) {
      gc_psq_st(c, gc_mem, ea, w, i, ps0, ps1);
  }
 +
@@ -12,8 +11,7 @@ diff --git a/backend/loader.cpp b/backend/loader.cpp
 +void hle_OSLoadContext(gc_ctx* c);
  
  } // extern "C"
-@@
--    {"hle_OSNotifyLink", (const void*)&hle_OSNotifyLink}, {"hle_OSNotifyUnlink", (const void*)&hle_OSNotifyUnlink},
+@@ -77,2 +82,3 @@
+     {"hle_NameHashFind", (const void*)&hle_NameHashFind}, {"hle_NameParamGet", (const void*)&hle_NameParamGet}, {"hle_FindEntryByKey", (const void*)&hle_FindEntryByKey},
 +    {"hle_OSSaveContext", (const void*)&hle_OSSaveContext}, {"hle_OSLoadContext", (const void*)&hle_OSLoadContext},
-+    {"hle_OSNotifyLink", (const void*)&hle_OSNotifyLink}, {"hle_OSNotifyUnlink", (const void*)&hle_OSNotifyUnlink},
- };
+     {"hle_OSNotifyLink", (const void*)&hle_OSNotifyLink}, {"hle_OSNotifyUnlink", (const void*)&hle_OSNotifyUnlink},
