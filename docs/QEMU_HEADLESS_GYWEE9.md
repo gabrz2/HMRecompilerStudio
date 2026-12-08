@@ -43,7 +43,7 @@ O runtime gravou o fluxo de áudio de saída como WAV PCM estéreo, 16-bit, 32 k
 - Os primeiros aproximadamente 20 s permaneceram silenciosos.
 - O último trecho contém amostras não-zero (RMS global de aproximadamente 883 em escala PCM int16).
 
-A existência de amostras não-zero não demonstra que o DSP esteja correto, nem que a música/efeitos estejam reproduzidos fielmente. O código de inicialização DSP ainda não é modelado pelo runtime e precisa de investigação.
+A existência de amostras não-zero mostra que a interface de áudio AI está alimentando o WAV depois que o microcódigo early AX foi carregado. Não demonstra, por si só, que música e efeitos estejam reproduzidos fielmente. A sequência de boot DSP não usa a rotina de init reconhecida pelo hash padrão: ela cai no greeting do boot ROM e prossegue. Isso não impediu o jogo de inicializar o modelo early AX, mas a fidelidade ainda precisa de comparação com o LLE/Dolphin e teste auditivo no dispositivo.
 
 ## Observações sobre execução
 
