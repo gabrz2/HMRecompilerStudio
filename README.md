@@ -49,12 +49,12 @@ O DOL real passou por `gcdiscover` e `gcbe` em um host Linux x86-64. Foram tradu
 
 ## Áudio em headless
 
-Uma captura parcial de 33,38 s gerou amostras WAV não nulas a partir de aproximadamente 24,5 s, indicando atividade do modelo early AX e do caminho AI DMA. O áudio não foi ouvido/comparado ao original; qualidade e sincronização no R36S permanecem pendentes.
+A captura WAV do build 49 (27,93 s armazenados) ficou silenciosa nos primeiros 20 s e apresentou amostras não-zero no trecho final; isso confirma atividade da saída AI, mas não fidelidade auditiva.
 
 ## Limites atuais
 
 <badge color="warning">Experimental — ainda não é um port jogável confirmado</badge>
 
-O launcher e as ferramentas ARM64 compilam; o DOL real foi traduzido e validado em host x86-64. O runtime ARM64 também executou a RVZ real durante 30 segundos sob QEMU user-mode: XFB 640×448, 1.704 campos, fluxo GX contínuo e tradução dinâmica de `wlp1.rel` (1.355 funções). O DSP reportou um código de init não modelado (`d3d8d1ad`); o teste gravou amostras de áudio PCM, mas não confirma áudio correto. Ainda falta testar vídeo SDL2/GLES, áudio/DSP, os outros RELs, controles e desempenho no R36S físico. Veja [relatório do boot QEMU](docs/QEMU_HEADLESS_GYWEE9.md) e [análise DSP](docs/DSP_BRINGUP_GYWEE9.md).
+O launcher e as ferramentas ARM64 compilam; o DOL real foi traduzido e validado em host x86-64. O runtime ARM64 também executou a RVZ real durante 30 segundos sob QEMU user-mode: XFB 640×448, pelo menos 1.643 campos aos 29,2 s, 1.092 draws e 12,8 MB de fluxo GX e tradução dinâmica de `wlp1.rel` (1.355 funções). O DSP usou fallback do boot ROM para o init `d3d8d1ad` e depois carregou early AX (`64bc6168`), que possui modelo Starlet; o PCM teve amostras não-zero, mas a fidelidade do áudio ainda precisa de comparação. Ainda falta testar vídeo SDL2/GLES, áudio/DSP, os outros RELs, controles e desempenho no R36S físico. Veja [relatório do boot QEMU](docs/QEMU_HEADLESS_GYWEE9.md) e [análise DSP](docs/DSP_BRINGUP_GYWEE9.md).
 
 Nenhum ISO/RVZ, DOL, REL, save ou asset proprietário é distribuído pelo repositório ou pelo artefato. O usuário deve fornecer seus próprios arquivos do jogo.
