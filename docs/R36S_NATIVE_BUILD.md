@@ -52,7 +52,7 @@ bash run-hmawl.sh ./HarvestMoon.rvz
 
 O launcher usa `symbols.txt` e o cache GCBE criado na etapa 1. A configuração inicial `game-config/game.cfg` não contém HLE, skips ou wrappers não comprovados.
 
-## Auditoria dos RELs
+## Como os RELs entram no runtime\n\nO backend `gc-recomp` nesta revisão inclui tradução dinâmica de módulos ligados por `OSLink`: o runtime acompanha a lista `__OSModuleInfoList`, reconstrói as seções executáveis de cada módulo carregado, traduz essas seções e registra as funções enquanto o módulo estiver ligado. O frontend gráfico e o executável headless habilitam esse mecanismo. Portanto, os três RELs não são concatenados ao DOL nem precisam de um blob estático pré-gerado: o jogo os carrega do disco e o runtime tenta traduzi-los quando forem ligados. Essa integração existe no código upstream, mas ainda precisa ser exercitada com os módulos reais de Harvest Moon durante o boot.\n\n## Auditoria dos RELs
 
 Para reproduzir a auditoria local feita nos três módulos extraídos, copie também `HM-REL-Modules.zip` para a pasta e execute:
 
