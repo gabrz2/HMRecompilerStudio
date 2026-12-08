@@ -94,23 +94,30 @@ jobs:
       - name: Assemble Arch R PortMaster package
         run: |
           set -euo pipefail
-          mkdir -p dist/HMAWL/scripts dist/HMAWL/game-config
+          mkdir -p dist/hmawl/scripts dist/hmawl/game-config dist/hmawl/licenses
           cp "archr/Harvest Moon A Wonderful Life.sh" dist/
-          cp archr/HMAWL/port.json dist/HMAWL/
-          cp archr/HMAWL/README-ARCHR.md dist/HMAWL/
-          cp build-r36s/hmawl_port dist/HMAWL/
+          cp archr/hmawl/port.json dist/
+          cp archr/hmawl/README.md dist/README.md
+          cp archr/hmawl/gameinfo.xml dist/
+          cp build-r36s/hmawl_port dist/hmawl/
           for name in gcdiscover gcbe gc-headless-gcbe; do
             source="$(find build-r36s -type f -name "$name" -perm /111 -print -quit)"
             test -n "$source"
-            cp "$source" "dist/HMAWL/$name"
+            cp "$source" "dist/hmawl/$name"
           done
-          cp game-config/game.cfg dist/HMAWL/game-config/
-          cp run-hmawl.sh dist/HMAWL/
-          cp scripts/pretranslate-hmawl.sh dist/HMAWL/scripts/
-          cp scripts/validate-gcbe.py dist/HMAWL/scripts/
-          cp scripts/run-hmawl-headless.sh dist/HMAWL/scripts/
-          cp scripts/analyze-rel.py dist/HMAWL/scripts/
-          cp scripts/check-archr.sh dist/HMAWL/scripts/
+          cp game-config/game.cfg dist/hmawl/game-config/
+          cp run-hmawl.sh dist/hmawl/
+          cp scripts/pretranslate-hmawl.sh dist/hmawl/scripts/
+          cp scripts/validate-gcbe.py dist/hmawl/scripts/
+          cp scripts/run-hmawl-headless.sh dist/hmawl/scripts/
+          cp scripts/analyze-rel.py dist/hmawl/scripts/
+          cp scripts/check-archr.sh dist/hmawl/scripts/
+          cp "$RUNNER_TEMP/gc-recomp/LICENSE" dist/hmawl/licenses/gc-recomp-GPL-3.0.txt
+          cp "$RUNNER_TEMP/gc-recomp/third_party/starlet/LICENSE" dist/hmawl/licenses/starlet-GPL-3.0.txt
+          if [ -f "$RUNNER_TEMP/gc-recomp/third_party/sbc-port-overlay/LICENSE" ]; then
+            cp "$RUNNER_TEMP/gc-recomp/third_party/sbc-port-overlay/LICENSE" dist/hmawl/licenses/sbc-port-overlay-MIT.txt
+          fi
+          cp archr/hmawl/LICENSE-NOTES.txt dist/hmawl/licenses/README.txt
           cat > dist/LEIA-ME-PORTMASTER.txt <<'EOF'
           HMAWL — pacote experimental Arch R / R36S (AArch64)
 
@@ -130,15 +137,15 @@ jobs:
           EOF
           chmod +x "dist/Harvest Moon A Wonderful Life.sh" dist/HMAWL/hmawl_port \
             dist/HMAWL/gcdiscover dist/HMAWL/gcbe dist/HMAWL/gc-headless-gcbe \
-            dist/HMAWL/run-hmawl.sh dist/HMAWL/scripts/*.sh dist/HMAWL/scripts/analyze-rel.py dist/HMAWL/scripts/validate-gcbe.py
+            dist/HMAWL/run-hmawl.sh dist/HMAWL/scripts/*.sh dist/hmawl/scripts/analyze-rel.py dist/HMAWL/scripts/validate-gcbe.py
 
       - name: Validate shell and Python helper scripts
         run: |
           bash -n "dist/Harvest Moon A Wonderful Life.sh"
-          bash -n dist/HMAWL/run-hmawl.sh
-          bash -n dist/HMAWL/scripts/pretranslate-hmawl.sh
-          bash -n dist/HMAWL/scripts/run-hmawl-headless.sh
-          bash -n dist/HMAWL/scripts/check-archr.sh
+          bash -n dist/hmawl/run-hmawl.sh
+          bash -n dist/hmawl/scripts/pretranslate-hmawl.sh
+          bash -n dist/hmawl/scripts/run-hmawl-headless.sh
+          bash -n dist/hmawl/scripts/check-archr.sh
           python3 -c "import ast, pathlib; [ast.parse(pathlib.Path(p).read_text()) for p in ['dist/HMAWL/scripts/analyze-rel.py', 'dist/HMAWL/scripts/validate-gcbe.py']]"
           python3 -m json.tool dist/HMAWL/port.json >/dev/null
 
@@ -146,25 +153,28 @@ jobs:
         run: |
           set -euo pipefail
           for name in hmawl_port gcdiscover gcbe gc-headless-gcbe; do
-            file "dist/HMAWL/$name"
+            file "dist/hmawl/$name"
             readelf -h "dist/HMAWL/$name" | grep -E 'Class:|Machine:'
             if ldd "dist/HMAWL/$name" | grep -q "not found"; then
               ldd "dist/HMAWL/$name"
               exit 1
             fi
           done
-          ldd dist/HMAWL/hmawl_port
+          ldd dist/hmawl/hmawl_port
 
       - name: Validate PortMaster package metadata
         run: |
           python3 - <<'PY'
           import json, pathlib
-          p = pathlib.Path("dist/HMAWL/port.json")
+          p = pathlib.Path("dist/port.json")
           data = json.loads(p.read_text())
+          assert data["version"] == 4
           assert data["name"] == "hmawl.zip"
-          assert data["attr"]["arch"] == "aarch64"
+          assert data["attr"]["arch"] == ["aarch64"]
+          assert data["attr"]["exp"] is True
+          assert data["attr"]["rtr"] is False
           assert "Harvest Moon A Wonderful Life.sh" in data["items"]
-          assert "HMAWL/" in data["items"]
+          assert "hmawl/" in data["items"]
           print("PortMaster metadata OK")
           PY
 
