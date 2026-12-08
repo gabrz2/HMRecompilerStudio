@@ -14,6 +14,7 @@ on:
       - "game-config/**"
       - "run-hmawl.sh"
       - "archr/**"
+      - "patches/**"
       - ".github/workflows/r36s-native-build.yml"
 
 permissions:
@@ -40,6 +41,9 @@ jobs:
           git -C "$RUNNER_TEMP/gc-recomp" fetch --depth 1 origin "$GC_RECOMP_REF"
           git -C "$RUNNER_TEMP/gc-recomp" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/gc-recomp" submodule update --init --recursive
+          git -C "$RUNNER_TEMP/gc-recomp" apply "$GITHUB_WORKSPACE/patches/gc-recomp-hle-oscontext-imports.patch"
+          grep -q '"hle_OSSaveContext"' "$RUNNER_TEMP/gc-recomp/backend/loader.cpp"
+          grep -q '"hle_OSLoadContext"' "$RUNNER_TEMP/gc-recomp/backend/loader.cpp"
 
       - name: Configure native frontend with Clang
         run: |
