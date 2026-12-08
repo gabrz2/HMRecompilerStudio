@@ -58,7 +58,7 @@ Distribuição no functions_cfg.csv:
 | lacuna | 347 |
 | Total | 12.718 |
 
-A união dos intervalos cobre 2.329.872 dos 2.337.216 bytes text, ou 99,686%. A soma dos tamanhos individuais é maior do que a união porque há sobreposição entre alguns intervalos; não somar os tamanhos das linhas como bytes de código únicos.
+A união dos intervalos cobre 2.329.872 dos 2.337.216 bytes text, ou 99,686% (582.468 de 584.304 instruções de 32 bits). A soma das contagens por linha é 587.705 instruções, maior do que a união porque há sobreposição entre intervalos; não somar os tamanhos das linhas como código único.
 
 Observações de qualidade:
 - 2.996 intervalos têm entre 1 e 3 instruções.
@@ -75,7 +75,7 @@ A lista fornecida é uma análise heurística inicial. Os símbolos definitivos 
 - 6.457 entradas somadas nas tabelas.
 - 14 tabelas têm mais de 64 entradas.
 - Maior tabela: 291 entradas, em 0x8029B910, associada ao bctr em 0x80024EF0.
-- bctr_pendentes.txt registra 1 indireção ainda não resolvida, no endereço 0x80235DA0 dentro da função 0x80235D7C.
+- bctr_pendentes.txt registra 1 indireção ainda não resolvida, no endereço 0x80235DA0 dentro da função 0x80235D7C; as instruções anteriores carregam CTR com r12 antes do bctr.
 
 A resolução de jump tables é crítica para não perder blocos de switch e fluxo indireto na tradução.
 
