@@ -31,7 +31,7 @@ O workflow [Build R36S ARM64 toolchain](.github/workflows/r36s-native-build.yml)
 - `gc-headless-gcbe`: permite triagem do boot sem renderização/áudio de saída;
 - `hmawl_port`: launcher SDL2/OpenGL ES.
 
-A compilação usa um runner Ubuntu 22.04 ARM64 (glibc 2.35) para reduzir a versão mínima da libc exigida pelo pacote. O workflow valida dependências, sintaxe, metadados e executa um smoke test de gcdiscover + gcbe com um DOL sintético. Isso confirma o pipeline de ferramentas, mas não substitui a tradução do DOL GYWEE9 real.
+A compilação usa um runner Ubuntu 22.04 ARM64 (glibc 2.35) para reduzir a versão mínima da libc exigida pelo pacote. O workflow valida dependências, sintaxe, metadados e executa um smoke test de gcdiscover + gcbe com um DOL sintético. Além do smoke test sintético, o DOL real GYWEE9 foi traduzido localmente em host Linux x86-64 usando somente ferramentas compiladas pelo Actions; o DOL não foi enviado ao GitHub.
 
 ## Instalação manual Arch R / PortMaster
 
@@ -45,12 +45,12 @@ Veja [guia Arch R](docs/ARCHR_PORTMASTER.md) e [passos de pré-tradução](docs/
 
 ## Primeira recompilação real do DOL GYWEE9
 
-O DOL real já passou pelo `gcdiscover` e `gcbe` em um host Linux x86-64: foram geradas 12.157 funções em um blob GCBE AArch64 de 20.637.936 bytes, com 42 imports, 29.650 relocations e zero instruções inválidas reportadas. O blob foi validado por hash e por seus offsets/tabelas. O relatório completo está em [GYWEE9_FIRST_RECOMPILATION.md](docs/GYWEE9_FIRST_RECOMPILATION.md). O pacote local pré-traduzido está disponível como saída desta etapa; ele não contém o DOL nem a imagem RVZ.
+O DOL real passou por `gcdiscover` e `gcbe` em um host Linux x86-64. Foram traduzidas 12.157 funções para um blob GCBE AArch64 de 20.637.936 bytes, com 42 imports, 29.650 relocations e zero instruções inválidas reportadas. O cabeçalho, SHA-1 do DOL, offsets, funções, imports e relocations foram validados. A análise comparativa e as ressalvas estão em [GYWEE9_REAL_TRANSLATION.md](docs/GYWEE9_REAL_TRANSLATION.md). O pacote local pré-traduzido contém apenas símbolos, blob e logs — sem DOL, REL ou RVZ.
 
 ## Limites atuais
 
 <badge color="warning">Experimental — ainda não é um port jogável confirmado</badge>
 
-O launcher e as ferramentas ARM64 compilam; o pipeline gcdiscover/gcbe passa no DOL sintético. Ainda falta executar a pré-tradução do DOL GYWEE9 real, testar a primeira inicialização headless e validar DSP/áudio, GX, OSLink/REL, controles e desempenho no R36S.
+O launcher e as ferramentas ARM64 compilam; o pipeline passou no DOL sintético e o DOL real foi traduzido e validado em host x86-64. Ainda falta carregar o blob no runtime AArch64, executar o primeiro boot headless com a RVZ real e validar DSP/áudio, GX, OSLink/REL, controles, estabilidade e desempenho no R36S.
 
 Nenhum ISO/RVZ, DOL, REL, save ou asset proprietário é distribuído pelo repositório ou pelo artefato. O usuário deve fornecer seus próprios arquivos do jogo.
