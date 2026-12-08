@@ -51,6 +51,6 @@ O DOL real passou por `gcdiscover` e `gcbe` em um host Linux x86-64. Foram tradu
 
 <badge color="warning">Experimental — ainda não é um port jogável confirmado</badge>
 
-O launcher e as ferramentas ARM64 compilam; o DOL real foi traduzido e validado em host x86-64. O runtime ARM64 também executou a RVZ real durante 30 segundos sob QEMU user-mode: XFB 640×448, 1.704 campos, fluxo GX contínuo e tradução dinâmica de `wlp1.rel` (1.355 funções). O DSP reportou um código de init não modelado (`d3d8d1ad`); o teste gravou amostras de áudio PCM, mas não confirma áudio correto. Ainda falta testar vídeo SDL2/GLES, áudio/DSP, os outros RELs, controles e desempenho no R36S físico. Veja [relatório do boot QEMU](docs/QEMU_HEADLESS_GYWEE9.md).
+O launcher e as ferramentas ARM64 compilam; o DOL real foi traduzido e validado em host x86-64. O runtime ARM64 também executou a RVZ real durante 30 segundos sob QEMU user-mode: XFB 640×448, 1.704 campos, fluxo GX contínuo e tradução dinâmica de `wlp1.rel` (1.355 funções). O DSP reportou um código de init não modelado (`d3d8d1ad`); o teste gravou amostras de áudio PCM, mas não confirma áudio correto. Ainda falta testar vídeo SDL2/GLES, áudio/DSP, os outros RELs, controles e desempenho no R36S físico. Veja [relatório do boot QEMU](docs/QEMU_HEADLESS_GYWEE9.md) e [análise DSP](docs/DSP_BRINGUP_GYWEE9.md).
 
 Nenhum ISO/RVZ, DOL, REL, save ou asset proprietário é distribuído pelo repositório ou pelo artefato. O usuário deve fornecer seus próprios arquivos do jogo.
