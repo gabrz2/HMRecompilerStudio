@@ -28,7 +28,7 @@ O script:
 - executa `gcdiscover` e gera `symbols.txt`;
 - usa esse mesmo mapa de símbolos no `gcbe`;
 - gera `SHADER_CACHE/GYWEE9.gcbe`;
-- verifica a assinatura GCBE, versão do tradutor, flags e SHA-1 do DOL gravado no blob.
+- executa `scripts/validate-gcbe.py`, que valida o cabeçalho completo de 80 bytes, versão do tradutor, flags, SHA-1, tamanho do arquivo, limites de funções/imports/relocations/código e referências internas.
 
 As saídas `gcdiscover.log` e `gcbe.log` permanecem na pasta raiz. O DOL e o blob não são enviados ao GitHub.
 
