@@ -62,6 +62,10 @@ python3 scripts/analyze-rel.py HM-REL-Modules.zip --dol main.dol --json rel-audi
 
 Resultado já verificado nos arquivos enviados: 32.668 registros, dos quais 32.637 são relocations efetivas; zero erros de limites de patch ou destinos DOL/REL no conjunto. Isso valida a estrutura das tabelas, não a execução de OSLink em runtime.
 
+## Integração PortMaster do Arch R
+
+O pacote tem um script `Harvest Moon A Wonderful Life.sh` e a pasta `HMAWL/` na organização esperada pela lista Ports. Copie o script para `/storage/roms/ports/` e HMAWL para `/storage/roms/ports/HMAWL/`. Consulte [ARCHR_PORTMASTER.md](ARCHR_PORTMASTER.md) para o fluxo de inicialização e diagnóstico.
+
 ## Estado de validação
 
 Confirmado:
