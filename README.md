@@ -35,7 +35,7 @@ O workflow [Build R36S ARM64 toolchain](.github/workflows/r36s-native-build.yml)
 - `gc-headless-gcbe`: triagem do boot sem renderização/áudio de saída.
 - `hmawl_port`: launcher SDL2/OpenGL ES.
 
-O pacote também inclui scripts, configuração inicial e o analisador REL. O build verificado em runner ARM64 é uma compilação de ferramentas; não significa que o DOL de Harvest Moon já foi traduzido ou que o jogo iniciou no R36S.
+O pacote também inclui scripts, configuração inicial, auditoria REL e diagnóstico do ambiente Arch R. O build verificado em runner ARM64 é uma compilação de ferramentas; não significa que o DOL de Harvest Moon já foi traduzido ou que o jogo iniciou no R36S.
 
 ### Fluxo de pré-tradução local
 
