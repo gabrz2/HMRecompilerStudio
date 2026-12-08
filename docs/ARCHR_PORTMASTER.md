@@ -20,7 +20,7 @@ O script de entrada:
 1. localiza e carrega `control.txt`;
 2. carrega `mod_ArchR.txt` quando disponível;
 3. chama `get_controls` para gerar `SDL_GAMECONTROLLERCONFIG_FILE` e preparar as bibliotecas de compatibilidade;
-4. usa Wayland e PulseAudio (PipeWire) para SDL;
+4. usa Wayland e PulseAudio (PipeWire) para SDL e define `SDL_APP_ID=hmawl_port` para coincidir com o identificador passado a `pm_platform_helper`;
 5. chama `pm_platform_helper` para colocar a janela `hmawl_port` em tela cheia no sway;
 6. pré-traduz o DOL local se o cache ainda não existir;
 7. executa o jogo e chama `pm_finish` ao sair.
