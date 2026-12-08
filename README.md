@@ -2,49 +2,47 @@
 
 Aplicativo Android para preparar a engenharia reversa e a futura recompilação de **Harvest Moon: A Wonderful Life (GameCube)** para o R36S.
 
-## Versão 0.2.0 — importação, inspeção e extração
+## Estado atual — versão 0.2.0
 
-### Implementado
-- Seleção de ISO/RVZ pelo seletor de arquivos do Android.
-- Cópia temporária em blocos e cálculo SHA-256 da imagem.
-- Leitura de ISO sem compressão e RVZ com Zstandard (tipo 5).
-- Parser RVZ com tabelas raw/grupos, dados packed e gerador LFG para blocos de padding.
+### Implementado no aplicativo
+- Seleção de ISO/RVZ pelo seletor de arquivos Android.
+- Cópia da imagem para armazenamento interno e cálculo de SHA-256.
+- Leitura de ISO sem compressão.
+- Leitura de RVZ com Zstandard (tipo 5), tabelas raw/grupos e blocos packed/junk.
 - Validação do cabeçalho GameCube e identificação de Game ID/título.
-- Extração do `main.dol`.
+- Extração do executável principal `main.dol`.
 - Leitura das seções text/data, BSS e entry point.
-- Análise inicial das instruções PowerPC e candidatos heurísticos a função.
+- Análise PowerPC inicial com contagem de instruções e candidatos heurísticos a função.
 - Leitura da FST e extração de módulos `.rel`.
-- Exportação de `main.dol`, relatório TXT e ZIP dos módulos REL.
+- Exportação do DOL, relatório TXT e ZIP dos módulos REL.
 
 ### Ainda não implementado
-- Descompilação/decompilação completa do código do jogo.
-- Integração do `gc-recomp` e do runtime Starlet.
-- Tradução PowerPC → ARM64.
+- Recompilação PowerPC → ARM64.
+- Integração do recompilador `gc-recomp` e runtime Starlet.
 - Relink/recompilação dos módulos REL.
-- Runtime de áudio/GX específico do Harvest Moon.
-- Geração do pacote executável final para R36S.
+- Runtime específico de áudio/GX do Harvest Moon.
+- Geração de pacote executável para R36S.
 
-A contagem de funções atual é heurística e não substitui o descobridor CFG completo do `gc-recomp`.
+A contagem de candidatos a função é heurística e não representa uma análise CFG completa. A extração dos arquivos não significa que o jogo já esteja recompilado ou jogável no R36S.
 
-## Verificação com a imagem RVZ de desenvolvimento
+## Validação conhecida da imagem de desenvolvimento
 
-A versão foi executada contra a imagem de desenvolvimento `GYWEE9`:
-- Game ID identificado: `GYWEE9`.
-- Título identificado: `Harvest Moon: A Wonderful Life`.
-- `main.dol` extraído: 3.060.224 bytes.
+Imagem GameCube US identificada como `GYWEE9`:
+- Título: Harvest Moon: A Wonderful Life.
+- DOL: 3.060.224 bytes.
 - SHA-1 do DOL extraído: `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374`.
-- Três módulos REL extraídos: `wlp0.rel`, `wlp1.rel`, `wlp2.rel`.
+- Módulos REL conhecidos: `wlp0.rel`, `wlp1.rel`, `wlp2.rel`.
 
-Esses testes validam a leitura da imagem e a extração dos arquivos. Não validam ainda a recompilação ou execução do jogo no R36S.
+Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. A compilação Android via Actions ainda precisa passar antes de considerar o APK pronto.
 
 ## Compilação
 
-O workflow `.github/workflows/android-apk.yml` compila um APK Debug automaticamente em cada push para `main`, em pull requests ou manualmente. Abra **Actions → Build Android APK** e baixe o artefato `hm-recompiler-studio-debug` quando a execução terminar com sucesso.
+O workflow `.github/workflows/android-apk.yml` compila um APK Debug em pushes para `main`, pull requests e execução manual. Quando terminar com sucesso, baixe o artefato `hm-recompiler-studio-debug` em **Actions**.
 
-Ambiente: JDK 17, Android SDK 35, Gradle 8.9 e Android Gradle Plugin 8.7.3. O APK Debug é para teste; ainda não é uma versão assinada para distribuição pública.
+Ambiente: JDK 17, Android SDK 35, Gradle 8.9, Android Gradle Plugin 8.7.3 e Kotlin 1.9.24.
 
-## Saídas
+## Exportações
 
 `Android/data/br.com.hmrecompilerstudio/files/HMRecompilerStudio/exports/`
 
-O app processa somente a imagem que o usuário seleciona. O projeto-fonte não inclui a ISO/RVZ nem arquivos proprietários do jogo.
+O projeto não inclui a ISO/RVZ nem arquivos proprietários do jogo. O usuário seleciona a própria imagem no dispositivo.
