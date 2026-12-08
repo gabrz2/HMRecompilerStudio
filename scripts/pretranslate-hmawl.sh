@@ -32,21 +32,8 @@ echo "[2/2] Recompilando o DOL para o blob ARM64…"
   --config "$ROOT/game-config/game.cfg" \
   --out "$ROOT/SHADER_CACHE/GYWEE9.gcbe" --progress 2>&1 | tee "$ROOT/gcbe.log"
 
-python3 - "$ROOT/SHADER_CACHE/GYWEE9.gcbe" "$EXPECTED_SHA1" <<'PY'
-import hashlib, pathlib, struct, sys
-p = pathlib.Path(sys.argv[1])
-b = p.read_bytes()
-expected = bytes.fromhex(sys.argv[2])
-if len(b) < 76 or b[:4] != b"GCBE":
-    raise SystemExit("Blob GCBE inválido ou truncado.")
-magic, version, flags, translator = struct.unpack_from("<4I", b, 0)
-if (version, flags, translator) != (1, 0, 32):
-    raise SystemExit(f"Versão/flags incompatíveis: version={version}, flags={flags}, translator={translator}")
-if b[24:44] != expected:
-    raise SystemExit("SHA-1 do DOL no blob não corresponde ao main.dol esperado.")
-print(f"GCBE validado: {len(b)} bytes; SHA-256 {hashlib.sha256(b).hexdigest()}")
-PY
-
+python3 "$ROOT/scripts/validate-gcbe.py" "$ROOT/SHADER_CACHE/GYWEE9.gcbe" \\
+  --dol-sha1 "$EXPECTED_SHA1" --flags 0
 echo
 echo "Pré-tradução concluída."
 echo "Cache: $ROOT/SHADER_CACHE/GYWEE9.gcbe"
