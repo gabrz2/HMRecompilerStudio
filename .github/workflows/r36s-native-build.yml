@@ -92,6 +92,16 @@ jobs:
             dist/HMAWL/gcdiscover dist/HMAWL/gcbe dist/HMAWL/gc-headless-gcbe \
             dist/HMAWL/run-hmawl.sh dist/HMAWL/scripts/*.sh dist/HMAWL/scripts/analyze-rel.py
 
+      - name: Validate shell and Python helper scripts
+        run: |
+          bash -n "dist/Harvest Moon A Wonderful Life.sh"
+          bash -n dist/HMAWL/run-hmawl.sh
+          bash -n dist/HMAWL/scripts/pretranslate-hmawl.sh
+          bash -n dist/HMAWL/scripts/run-hmawl-headless.sh
+          bash -n dist/HMAWL/scripts/check-archr.sh
+          python3 -m py_compile dist/HMAWL/scripts/analyze-rel.py
+          python3 -m json.tool dist/HMAWL/port.json >/dev/null
+
       - name: Verify AArch64 executables and dynamic dependencies
         run: |
           set -euo pipefail
