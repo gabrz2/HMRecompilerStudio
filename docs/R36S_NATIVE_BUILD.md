@@ -11,12 +11,12 @@ O próximo alvo técnico é o primeiro arquivo de código AArch64 traduzido (Har
 Debian/Ubuntu:
 ```sh
 sudo apt update
-sudo apt install -y git cmake ninja-build build-essential python3
+sudo apt install -y git cmake ninja-build build-essential python3 libsdl2-dev libgles2-mesa-dev libegl1-mesa-dev
 ```
 
 Arch Linux ARM:
 ```sh
-sudo pacman -Syu --needed git cmake ninja gcc python
+sudo pacman -Syu --needed git cmake ninja gcc python sdl2 mesa
 ```
 
 No Android, o ambiente precisa ser Linux AArch64 dentro de Termux/proot (não apenas Android puro). O build precisa acessar uma árvore de arquivos persistente e ter espaço livre.
@@ -57,7 +57,23 @@ Saídas em build-hmawl/output/:
 
 O script gera diagnóstico; não altera nem recompila os módulos REL offline. O gc-recomp traduz módulos ligados dinamicamente através do mecanismo de OSLink quando o jogo carrega os módulos. Não presumir que isso esteja validado neste título até o teste confirmar.
 
-## Construir o frontend gráfico para R36S\n\nDepois de instalar as dependências SDL2 e OpenGL ES 3.1 do sistema, rode:\n\n\`\`\`sh\nbash scripts/build-hmawl-frontend.sh\n\`\`\`\n\nO alvo cria native-port/hmawl_port usando o frontend oficial SDL2/GLES do gc-recomp. O launcher lê a ISO/RVZ fornecida pelo usuário e traduz o DOL no primeiro lançamento; o runtime observa o carregamento dinâmico dos RELs por OSLink. Execute a partir da raiz do projeto:\n\n\`\`\`sh\n./build-hmawl-frontend/hmawl_port /caminho/jogo.rvz ./SAVES ./SHADER_CACHE\n\`\`\`\n\nO launcher usa EFB height 480 como baseline NTSC inicial; confirme o render mode específico do título. A presença do executável não confirma compatibilidade de DSP/GX ou desempenho.\n\n## Depois da triagem
+## Construir o frontend gráfico para R36S
+
+Depois de instalar as dependências SDL2 e OpenGL ES 3.1 do sistema, rode:
+
+```sh
+bash scripts/build-hmawl-frontend.sh
+```
+
+O alvo cria native-port/hmawl_port usando o frontend oficial SDL2/GLES do gc-recomp. O launcher lê a ISO/RVZ fornecida pelo usuário e traduz o DOL no primeiro lançamento; o runtime observa o carregamento dinâmico dos RELs por OSLink. Execute a partir da raiz do projeto:
+
+```sh
+./build-hmawl-frontend/hmawl_port /caminho/jogo.rvz ./SAVES ./SHADER_CACHE
+```
+
+O launcher usa EFB height 480 como baseline NTSC inicial; confirme o render mode específico do título. A presença do executável não confirma compatibilidade de DSP/GX ou desempenho.
+
+## Depois da triagem
 
 O teste headless não apresenta vídeo nem áudio. Quando o boot passar e os primeiros erros estiverem resolvidos, será necessário construir o frontend SDL2/OpenGL ES 3.1, mapear os controles do R36S, validar o DSP de Harvest Moon e medir desempenho real.
 
