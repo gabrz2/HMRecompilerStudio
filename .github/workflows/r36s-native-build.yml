@@ -9,6 +9,7 @@ on:
       - "scripts/pretranslate-hmawl.sh"
       - "scripts/run-hmawl-headless.sh"
       - "scripts/analyze-rel.py"
+      - "scripts/check-archr.sh"
       - "game-config/**"
       - "run-hmawl.sh"
       - "archr/**"
@@ -69,6 +70,7 @@ jobs:
           cp scripts/pretranslate-hmawl.sh dist/HMAWL/scripts/
           cp scripts/run-hmawl-headless.sh dist/HMAWL/scripts/
           cp scripts/analyze-rel.py dist/HMAWL/scripts/
+          cp scripts/check-archr.sh dist/HMAWL/scripts/
           cat > dist/LEIA-ME-PORTMASTER.txt <<'EOF'
           HMAWL — pacote experimental Arch R / R36S (AArch64)
 
