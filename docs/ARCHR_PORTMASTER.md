@@ -41,7 +41,13 @@ Abra **Ports → Harvest Moon: A Wonderful Life**. A primeira inicialização ge
 
 ## Diagnóstico no console
 
-Depois de iniciar pela lista Ports, confira:
+Para coletar o ambiente antes/depois do primeiro teste, execute na pasta HMAWL:
+
+```sh
+bash scripts/check-archr.sh
+```
+
+Isso cria `archr-diagnostic.txt` sem incluir a imagem de jogo. Depois de iniciar pela lista Ports, confira:
 - `/var/log/exec.log`: saída do script e runtime;
 - `HMAWL/gcdiscover.log`: descoberta de funções;
 - `HMAWL/gcbe.log`: tradução PowerPC → GCBE;
