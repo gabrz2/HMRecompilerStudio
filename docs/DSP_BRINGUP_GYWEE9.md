@@ -16,7 +16,7 @@ O aviso de init code não modelado é, portanto, **não fatal neste boot**: o fa
 
 ## Fluxo de áudio observado
 
-A gravação WAV de 30 segundos de teste foi estéreo PCM 16-bit, 32 kHz, com cerca de 29,1 segundos de frames armazenados. O primeiro trecho permaneceu silencioso e as amostras tornaram-se não-zero no trecho final. Isso prova que o caminho AI produziu dados, mas não que a música e os efeitos estejam corretos.
+A gravação WAV do build 49 foi estéreo PCM 16-bit, 32 kHz, com 893.760 frames (27,93 segundos armazenados). Os primeiros 20 segundos permaneceram silenciosos e as amostras tornaram-se não-zero no trecho final; 11,79% das amostras foram não-zero, com RMS global aproximado de 702 em escala PCM int16. Isso prova que o caminho AI produziu dados, mas não que a música e os efeitos estejam corretos.
 
 A fidelidade do modelo early AX pode ser investigada com o recorder e o Dolphin DSP LLE, conforme a infraestrutura upstream. A documentação Starlet informa que o microcódigo early AX `0x64BC6168` é o mesmo perfil testado com Mario Party 4 e possui um modelo host em `src/dsp/ax.cpp`: https://github.com/Producdevity/starlet/blob/master/docs/DSP-microcode.md.
 
