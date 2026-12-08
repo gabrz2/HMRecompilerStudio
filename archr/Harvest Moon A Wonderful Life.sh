@@ -30,6 +30,8 @@ cd "$GAMEDIR" || {
 # Arch R exposes Wayland + SDL2 GLES and routes audio through PipeWire/PulseAudio.
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland}"
 export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-pulseaudio}"
+# Match the app_id used by Arch R pm_platform_helper/sway fullscreen.
+export SDL_APP_ID="hmawl_port"
 
 # Generate the R36S controller mapping and set Arch R compatibility library paths.
 get_controls
