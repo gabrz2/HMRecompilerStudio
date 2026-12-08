@@ -1,82 +1,65 @@
 # Build e teste nativo ARM64 — Harvest Moon: A Wonderful Life
 
-O workflow **Build R36S ARM64 toolchain** compila e empacota quatro executáveis Linux AArch64: `gcdiscover`, `gcbe`, `gc-headless-gcbe` e `hmawl_port`. O pacote `hmawl-r36s-arm64-toolchain` também contém os scripts de pré-tradução, triagem e inicialização.
+O workflow compila o launcher SDL2/GLES e as ferramentas `gcdiscover`, `gcbe` e `gc-headless-gcbe` para Linux AArch64. O pacote é construído em Ubuntu 22.04 ARM64 (glibc 2.35) para manter uma baseline compatível com sistemas mais antigos, incluindo Arch R.
 
-## Ambiente compatível
+## Artefato e instalação
 
-O pacote é compilado em Ubuntu 24.04 ARM64 com Clang e glibc. O R36S/Arch R é o destino pretendido, mas ainda não foi testado no hardware. O sistema precisa fornecer as bibliotecas compartilhadas SDL2, GLESv2/EGL, libstdc++ e dependências do SDL2. O pacote também pode ser executado em Debian AArch64 via Termux/proot. Android/Bionic puro não é o ambiente esperado para estes ELF Linux.
+Baixe o artefato `hmawl-r36s-archr-portmaster` na execução mais recente do workflow. O pacote inclui um script de entrada, metadados e a pasta `hmawl/` com os quatro executáveis, scripts e configuração.
 
-## Preparar a pasta
+Copie para a pasta Ports na partição ROMs:
+- `Harvest Moon A Wonderful Life.sh` para `/storage/roms/ports/`
+- `hmawl/` para `/storage/roms/ports/hmawl/`
 
-1. Baixe o artefato `hmawl-r36s-arm64-toolchain` na execução mais recente do GitHub Actions.
-2. Extraia todo o conteúdo, preservando a pasta `scripts/` e `game-config/`.
-3. Copie para a pasta raiz o `main.dol` exportado pelo aplicativo.
-4. Copie sua imagem original de disco para a pasta raiz como `HarvestMoon.rvz`, ou use o caminho completo no comando.
+O ambiente PortMaster pode expor essa localização também como `/roms/ports/`.
 
-O repositório e o pacote não contêm DOL, REL, ISO, RVZ ou assets do jogo.
+## Pré-tradução local
 
-## Etapa 1 — descoberta e pré-tradução
-
-Execute na pasta raiz do pacote:
+Coloque o DOL exportado pelo HM Recompiler Studio em `hmawl/main.dol` e a imagem original em `hmawl/HarvestMoon.rvz`. Na pasta `hmawl/`, execute:
 
 ```sh
 bash scripts/pretranslate-hmawl.sh ./main.dol
 ```
 
 O script:
-- verifica o SHA-1 `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374` do DOL US GYWEE9;
-- executa `gcdiscover` e gera `symbols.txt`;
-- usa esse mesmo mapa de símbolos no `gcbe`;
-- gera `SHADER_CACHE/GYWEE9.gcbe`;
-- executa `scripts/validate-gcbe.py`, que valida o cabeçalho completo de 80 bytes, versão do tradutor, flags, SHA-1, tamanho do arquivo, limites de funções/imports/relocations/código e referências internas.
+1. Confere o SHA-1 do main.dol GYWEE9: `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374`.
+2. Executa gcdiscover e gera `symbols.txt`.
+3. Executa gcbe com o mesmo mapa de símbolos e a configuração do jogo.
+4. Gera `SHADER_CACHE/GYWEE9.gcbe`.
+5. Executa `validate-gcbe.py` para conferir cabeçalho, versão, flags, hash do DOL e os limites de funções/imports/relocations.
 
-As saídas `gcdiscover.log` e `gcbe.log` permanecem na pasta raiz. O DOL e o blob não são enviados ao GitHub.
+Também é possível executar essas etapas em outro Linux AArch64, inclusive Debian no celular, e copiar somente `symbols.txt` e `SHADER_CACHE/GYWEE9.gcbe` para a pasta `hmawl/` no R36S. Com o cache pronto, a cópia separada do main.dol deixa de ser necessária no console.
 
-## Etapa 2 — triagem headless
+## Triagem headless
 
-Com sua imagem original disponível, execute:
+Antes do launcher gráfico, execute:
 
 ```sh
 bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
 ```
 
-O teste decodifica o fluxo GX sem desenhar vídeo e sem saída de áudio. Guarde `headless.log`; ele deve indicar o primeiro bloqueio de boot, caso exista.
+Guarde `gcdiscover.log`, `gcbe.log` e `headless.log`. O modo headless decodifica o fluxo GX sem desenhar vídeo e sem saída de áudio; serve para identificar o primeiro bloqueio de inicialização.
 
-## Etapa 3 — launcher gráfico
+## Launcher gráfico
 
-Se a triagem headless avançar, tente:
+Depois da triagem headless, tente:
 
 ```sh
 bash run-hmawl.sh ./HarvestMoon.rvz
 ```
 
-O launcher usa `symbols.txt` e o cache GCBE criado na etapa 1. A configuração inicial `game-config/game.cfg` não contém HLE, skips ou wrappers não comprovados.
+O launcher usa o cache `SHADER_CACHE/GYWEE9.gcbe`, `symbols.txt` e `game-config/game.cfg`. No Arch R o script de entrada carrega PortMaster control/mod scripts, o mapeamento de controles, Wayland, PulseAudio/PipeWire e o helper de fullscreen do sway.
 
-## Como os RELs entram no runtime\n\nO backend `gc-recomp` nesta revisão inclui tradução dinâmica de módulos ligados por `OSLink`: o runtime acompanha a lista `__OSModuleInfoList`, reconstrói as seções executáveis de cada módulo carregado, traduz essas seções e registra as funções enquanto o módulo estiver ligado. O frontend gráfico e o executável headless habilitam esse mecanismo. Portanto, os três RELs não são concatenados ao DOL nem precisam de um blob estático pré-gerado: o jogo os carrega do disco e o runtime tenta traduzi-los quando forem ligados. Essa integração existe no código upstream, mas ainda precisa ser exercitada com os módulos reais de Harvest Moon durante o boot.\n\n## Auditoria dos RELs
+## Diagnóstico do Arch R
 
-Para reproduzir a auditoria local feita nos três módulos extraídos, copie também `HM-REL-Modules.zip` para a pasta e execute:
+Execute `bash scripts/check-archr.sh` dentro da pasta `hmawl/`. O resultado `archr-diagnostic.txt` registra arquitetura, glibc, GPU, display, áudio, bibliotecas e dependências ELF sem incluir dados do jogo.
 
-```sh
-python3 scripts/analyze-rel.py HM-REL-Modules.zip --dol main.dol --json rel-audit.json
-```
+## O que falta comprovar
 
-Resultado já verificado nos arquivos enviados: 32.668 registros, dos quais 32.637 são relocations efetivas; zero erros de limites de patch ou destinos DOL/REL no conjunto. Isso valida a estrutura das tabelas, não a execução de OSLink em runtime.
+- Pré-tradução do DOL GYWEE9 real.
+- Boot no runtime com a imagem RVZ real.
+- OSLink/OSUnlink e tradução dinâmica de wlp0, wlp1 e wlp2.
+- Microcódigo DSP/áudio deste título.
+- GX, EFB/XFB, apresentação no driver e resolução 640×480.
+- Controles, memory card, estabilidade e desempenho no R36S.
 
-## Integração PortMaster do Arch R
-
-O pacote tem um script `Harvest Moon A Wonderful Life.sh` e a pasta `HMAWL/` na organização esperada pela lista Ports. Copie o script para `/storage/roms/ports/` e HMAWL para `/storage/roms/ports/HMAWL/`. Consulte [ARCHR_PORTMASTER.md](ARCHR_PORTMASTER.md) para o fluxo de inicialização e diagnóstico. Para verificar o ambiente do console antes de tentar o jogo, execute `bash scripts/check-archr.sh`.
-
-## Estado de validação
-
-Confirmado:
-- launcher, gcdiscover, gcbe e gc-headless-gcbe compilados como ELF64 AArch64;
-- símbolos do jogo ainda precisam ser gerados localmente a partir do DOL;
-- as tabelas REL foram auditadas estaticamente.
-
-Ainda não confirmado:
-- geração efetiva de `GYWEE9.gcbe` a partir do DOL enviado;
-- boot do jogo no runtime;
-- carregamento de wlp0/wlp1/wlp2 por OSLink;
-- compatibilidade do microcódigo DSP, áudio, GX, controles, salvamento e desempenho no R36S.
-
-A compilação das ferramentas não significa que o jogo já esteja jogável. O próximo conjunto de evidências necessário são os três logs `gcdiscover.log`, `gcbe.log` e `headless.log` gerados no ambiente ARM64 com sua cópia do jogo.
+O workflow já confirma que as ferramentas compilam, que gcdiscover encontra a função do DOL sintético e que gcbe produz um blob GCBE válido. Esse teste não declara que o DOL real ou o jogo completo já estejam funcionais.
