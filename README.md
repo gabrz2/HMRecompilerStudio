@@ -35,6 +35,10 @@ Imagem GameCube US identificada como `GYWEE9`:
 
 Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. A compilação Android via Actions ainda precisa passar antes de considerar o APK pronto.
 
+## Engenharia do port nativo
+
+Consulte [docs/GC_RECOMP_INTEGRATION.md](docs/GC_RECOMP_INTEGRATION.md) para o fluxo gc-recomp/ARM64, tratamento de RELs e riscos de áudio/GX. A configuração inicial do jogo está em [game-config/README.md](game-config/README.md).
+
 ## Compilação
 
 O workflow `.github/workflows/android-apk.yml` compila um APK Debug em pushes para `main`, pull requests e execução manual. Quando terminar com sucesso, baixe o artefato `hm-recompiler-studio-debug` em **Actions**.
