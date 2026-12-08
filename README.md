@@ -43,6 +43,10 @@ Coloque sua imagem original em `hmawl/HarvestMoon.rvz`. Para pré-traduzir no pr
 
 Veja [guia Arch R](docs/ARCHR_PORTMASTER.md) e [passos de pré-tradução](docs/R36S_NATIVE_BUILD.md).
 
+## Primeira recompilação real do DOL GYWEE9
+
+O DOL real já passou pelo `gcdiscover` e `gcbe` em um host Linux x86-64: foram geradas 12.157 funções em um blob GCBE AArch64 de 20.637.936 bytes, com 42 imports, 29.650 relocations e zero instruções inválidas reportadas. O blob foi validado por hash e por seus offsets/tabelas. O relatório completo está em [GYWEE9_FIRST_RECOMPILATION.md](docs/GYWEE9_FIRST_RECOMPILATION.md). O pacote local pré-traduzido está disponível como saída desta etapa; ele não contém o DOL nem a imagem RVZ.
+
 ## Limites atuais
 
 <badge color="warning">Experimental — ainda não é um port jogável confirmado</badge>
