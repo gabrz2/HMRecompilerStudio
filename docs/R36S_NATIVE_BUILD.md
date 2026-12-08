@@ -5,18 +5,18 @@ O próximo alvo técnico é o primeiro arquivo de código AArch64 traduzido (Har
 ## Requisitos
 
 - Linux AArch64 (aarch64 ou arm64), como Arch Linux ARM/R36S ou Debian/Ubuntu AArch64.
-- Git, CMake 3.21+, Ninja, compilador C/C++ compatível com C++17 e Python 3.
+- Git, CMake 3.21+, Ninja, Clang/Clang++ compatível com C++17 e Python 3. O checkout gc-recomp fixado usa `__builtin_rotateleft32`, então este build usa Clang em vez do GCC.
 - Memória e armazenamento livres suficientes para clonar e compilar gc-recomp + Starlet. Use JOBS=1 ou JOBS=2 em dispositivos limitados.
 
 Debian/Ubuntu:
 ```sh
 sudo apt update
-sudo apt install -y git cmake ninja-build build-essential python3 libsdl2-dev libgles2-mesa-dev libegl1-mesa-dev
+sudo apt install -y git cmake ninja-build build-essential clang python3 libsdl2-dev libgles2-mesa-dev libegl1-mesa-dev
 ```
 
 Arch Linux ARM:
 ```sh
-sudo pacman -Syu --needed git cmake ninja gcc python sdl2 mesa
+sudo pacman -Syu --needed git cmake ninja clang python sdl2 mesa
 ```
 
 No Android, o ambiente precisa ser Linux AArch64 dentro de Termux/proot (não apenas Android puro). O build precisa acessar uma árvore de arquivos persistente e ter espaço livre.
