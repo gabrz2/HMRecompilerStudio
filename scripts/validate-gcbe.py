@@ -9,7 +9,7 @@ import sys
 HEADER = struct.Struct("<4IQ20s9I")
 FUNCTION = struct.Struct("<4I")
 RELOC = struct.Struct("<2I")
-MAGIC = b"GCBE"
+MAGIC = 0x45424347
 VERSION = 1
 TRANSLATOR = 32
 
