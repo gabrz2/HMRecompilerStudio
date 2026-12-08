@@ -46,6 +46,30 @@ As três tabelas também contêm imports para o DOL:
 - wlp1.rel: 6.300 relocations efetivas para módulo 0
 - wlp2.rel: 2.733 relocations efetivas para módulo 0
 
+
+## Seções BSS e compatibilidade com o tradutor dinâmico
+
+A seção BSS é identificada no arquivo do disco por uma entrada da tabela de seções cujo offset de arquivo é zero e cujo tamanho é diferente de zero. A soma desses tamanhos é igual a `bss_size` do cabeçalho em cada módulo:
+
+| Módulo | Seção BSS | Soma das seções BSS | BSS do cabeçalho | Resultado |
+|---|---:|---:|---:|---|
+| wlp0.rel | 6 | 16.708 | 16.708 | confere |
+| wlp1.rel | 6 | 19.188 | 19.188 | confere |
+| wlp2.rel | 6 | 772 | 772 | confere |
+
+O byte `0x33` do cabeçalho bruto está zerado nos três arquivos. Esse byte representa o índice da seção BSS na estrutura de módulo carregada; o loader do GameCube o preenche durante `OSLink`. Portanto, não devemos interpretar o zero no cabeçalho de disco como “BSS ausente”. A fonte confiável para validar o tamanho BSS antes da carga é a tabela de seções com offset zero mais o `bss_size`.
+
+### Compatibilidade com o caminho de tradução de REL do gc-recomp
+
+O runtime de gc-recomp recebe o módulo já carregado na memória do jogo, lê suas seções e monta uma imagem DOL temporária para o tradutor. Esse conversor aceita até 7 seções executáveis e 11 seções de dados inicializados, enquanto entrega o BSS separadamente.
+
+Os três RELs de GYWEE9 apresentam a mesma geometria:
+- 1 seção executável;
+- 4 seções de dados inicializados;
+- 1 seção BSS.
+
+Assim, os três módulos ficam abaixo dos limites estruturais desse conversor. Isso é uma boa evidência de que a quantidade de seções não impede a tradução dinâmica, mas **não comprova** que `OSLink`, as relocações já aplicadas, a descoberta de funções ou a execução recompilada funcionarão neste jogo. A confirmação depende do primeiro boot com logs do runtime.
+
 ## Validação realizada
 
 O parser verificou:
