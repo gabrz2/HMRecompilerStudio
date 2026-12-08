@@ -68,9 +68,13 @@ jobs:
                            0x60000000)  # nop
           pathlib.Path("smoke.dol").write_bytes(dol)
           PY
-          build-r36s/gcdiscover --dol smoke.dol --out smoke.symbols
+          GC_DISCOVER="$(find build-r36s -type f -name gcdiscover -perm /111 -print -quit)"
+          GCBE="$(find build-r36s -type f -name gcbe -perm /111 -print -quit)"
+          test -n "$GC_DISCOVER"
+          test -n "$GCBE"
+          "$GC_DISCOVER" --dol smoke.dol --out smoke.symbols
           test -s smoke.symbols
-          build-r36s/gcbe --dol smoke.dol --symbols smoke.symbols --config game-config/game.cfg --out smoke.gcbe
+          "$GCBE" --dol smoke.dol --symbols smoke.symbols --config game-config/game.cfg --out smoke.gcbe
           python3 - <<'PY'
           import pathlib, struct
           blob = pathlib.Path("smoke.gcbe").read_bytes()
