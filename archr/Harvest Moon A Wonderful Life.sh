@@ -32,6 +32,9 @@ export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-wayland}"
 export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-pulseaudio}"
 # Match the app_id used by Arch R pm_platform_helper/sway fullscreen.
 export SDL_APP_ID="hmawl_port"
+# Legacy SDL2 Wayland/X11 class hints for systems older than unified SDL_APP_ID support.
+export SDL_VIDEO_WAYLAND_WMCLASS="hmawl_port"
+export SDL_VIDEO_X11_WMCLASS="hmawl_port"
 
 # Generate the R36S controller mapping and set Arch R compatibility library paths.
 get_controls
