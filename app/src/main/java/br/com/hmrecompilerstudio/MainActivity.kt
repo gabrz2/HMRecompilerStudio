@@ -139,7 +139,7 @@ class MainActivity : ComponentActivity() {
         page.addView(exportModulesButton, matchWrap())
 
         val footer = TextView(this).apply {
-            text = "Versão 0.2.0 • Extração de DOL e módulos REL; recompilação ARM64 em desenvolvimento."
+            text = "Versão 0.2.1 • Extração de DOL e módulos REL; recompilação ARM64 em desenvolvimento."
             textSize = 11f
             setTextColor(0xFF667066.toInt())
             gravity = Gravity.CENTER
@@ -174,10 +174,20 @@ class MainActivity : ComponentActivity() {
                     exportModulesButton.isEnabled = true
                 }.onFailure {
                     status.text = "Não foi possível analisar a imagem."
-                    output.text = "ERRO\n${it.message}\n\nConfira se o arquivo é uma ISO de GameCube ou um RVZ válido."
+                    output.text = "ERRO\n${describeFailure(it)}\n\nConfira se o arquivo é uma ISO de GameCube ou um RVZ válido."
                 }
             }
         }
+    }
+
+    private fun describeFailure(error: Throwable): String {
+        return generateSequence(error) { it.cause }
+            .take(6)
+            .mapIndexed { index, cause ->
+                val detail = cause.localizedMessage?.takeIf { it.isNotBlank() }
+                "${index + 1}. ${cause.javaClass.name}" + (detail?.let { ": $it" } ?: "")
+            }
+            .joinToString("\n")
     }
 
     private fun exportFile(file: File?, suggestedName: String) {
