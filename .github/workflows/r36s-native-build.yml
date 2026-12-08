@@ -19,10 +19,10 @@ jobs:
       - name: Checkout HM Recompiler Studio
         uses: actions/checkout@v4
 
-      - name: Install SDL2 and OpenGL ES development dependencies
+      - name: Install native build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y             build-essential cmake ninja-build git pkg-config             libsdl2-dev libgles2-mesa-dev libegl1-mesa-dev
+          sudo apt-get install -y build-essential cmake ninja-build git pkg-config clang libsdl2-dev libgles2-mesa-dev libegl1-mesa-dev
 
       - name: Checkout pinned gc-recomp and submodules
         env:
@@ -33,9 +33,13 @@ jobs:
           git -C "$RUNNER_TEMP/gc-recomp" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/gc-recomp" submodule update --init --recursive
 
-      - name: Configure native frontend
+      - name: Configure native frontend with Clang
         run: |
-          cmake -S native-port -B build-r36s -G Ninja             -DCMAKE_BUILD_TYPE=Release             -DGC_RECOMP_DIR="$RUNNER_TEMP/gc-recomp"
+          cmake -S native-port -B build-r36s -G Ninja \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGC_RECOMP_DIR="$RUNNER_TEMP/gc-recomp"
 
       - name: Build AArch64 launcher and runtime
         run: cmake --build build-r36s --parallel 3 --target hmawl_port
@@ -43,7 +47,7 @@ jobs:
       - name: Verify ELF architecture and linked libraries
         run: |
           file build-r36s/hmawl_port
-          readelf -h build-r36s/hmawl_port | grep -E "Class:|Machine:"
+          readelf -h build-r36s/hmawl_port | grep -E 'Class:|Machine:'
           ldd build-r36s/hmawl_port
 
       - name: Upload ARM64 launcher
