@@ -71,6 +71,12 @@ O arquivo `HMAWL-GYWEE9-Pretranslated-v1.zip` contém:
 
 Extraia o conteúdo diretamente dentro de `/storage/roms/ports/hmawl/`, preservando a pasta `SHADER_CACHE`. Mantenha a imagem original em `hmawl/HarvestMoon.rvz`. Com `symbols.txt` e o cache presentes, o launcher não exige o `main.dol` separado no console.
 
+## Primeira triagem de runtime em QEMU AArch64
+
+O cache real foi carregado pelo runtime headless com o RVZ GYWEE9. O teste curto concluiu 10 segundos de tempo do jogo; o teste prolongado chegou a 34,1 segundos de jogo, com 2.018 fields, framebuffer 640×448 e 1.290 draws GX antes do limite externo do QEMU. O runtime carregou dinamicamente `wlp1.rel` (módulo 2) e recompilou 1.355 funções. O microcódigo DSP carregado foi `64bc6168`, identificado como early AX, cujo modelo existe na Starlet; a rotina inicial `d3d8d1ad` não é modelada e usa o handshake de boot ROM como fallback. Não houve mensagem fatal antes da interrupção do teste.
+
+Isso comprova início real do runtime e atividade GX/REL, mas não confirma menu/tela de título, vídeo apresentado, todos os módulos REL, áudio audível, controles ou jogabilidade. O teste prolongado foi interrompido pelo limite externo de execução e não terminou naturalmente. Consulte [HEADLESS_QEMU_GYWEE9.md](HEADLESS_QEMU_GYWEE9.md).
+
 ## Limite do resultado
 
 Este marco comprova a tradução do DOL real para um blob de código AArch64. Ainda não comprova inicialização do jogo. O próximo teste é executar `gc-headless-gcbe` com o RVZ no Linux ARM64/Arch R e analisar boot, OSLink/REL, DSP/áudio e GX. Depois, testar apresentação gráfica e controles no R36S.
