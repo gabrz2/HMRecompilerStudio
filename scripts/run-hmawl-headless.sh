@@ -2,7 +2,7 @@
 # Headless boot triage: decode GX command streams without drawing video/audio.
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DISC="${1:-$ROOT/HarvestMoon.rvz}"
+if [[ $# -gt 0 ]]; then DISC="$(realpath "$1")"; else DISC="$ROOT/HarvestMoon.rvz"; fi
 SECONDS_TO_RUN="${2:-30}"
 BIN="$ROOT/gc-headless-gcbe"
 BLOB="$ROOT/SHADER_CACHE/GYWEE9.gcbe"
