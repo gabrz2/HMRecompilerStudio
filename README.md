@@ -16,12 +16,11 @@ Aplicativo Android para preparar a engenharia reversa e a futura recompilação 
 - Leitura da FST e extração de módulos `.rel`.
 - Exportação do DOL, relatório TXT e ZIP dos módulos REL.
 
-### Ainda não implementado
-- Recompilação PowerPC → ARM64.
-- Integração do recompilador `gc-recomp` e runtime Starlet.
-- Relink/recompilação dos módulos REL.
-- Runtime específico de áudio/GX do Harvest Moon.
-- Geração de pacote executável para R36S.
+### Estado do port nativo
+- Fonte do launcher SDL2/GLES e integração CMake com gc-recomp adicionadas em `native-port/`.
+- Workflow para compilar em runner Linux ARM64 adicionado em `.github/workflows/r36s-native-build.yml`.
+- Build nativo ainda em validação; nenhum launcher ARM64 final foi confirmado até o momento.
+- Ainda falta executar o DOL do jogo no gcbe e validar boot, DSP/áudio, GX, RELs, controles e desempenho no R36S.
 
 A contagem de candidatos a função é heurística e não representa uma análise CFG completa. A extração dos arquivos não significa que o jogo já esteja recompilado ou jogável no R36S.
 
@@ -33,7 +32,7 @@ Imagem GameCube US identificada como `GYWEE9`:
 - SHA-1 do DOL extraído: `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374`.
 - Módulos REL conhecidos: `wlp0.rel`, `wlp1.rel`, `wlp2.rel`.
 
-Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. A compilação Android via Actions ainda precisa passar antes de considerar o APK pronto.
+Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. O APK Debug 0.2.0 foi compilado com sucesso pelo GitHub Actions (run 13, commit `d6cc7d8`); isso valida a compilação do aplicativo Android, não a execução do jogo recompilado.
 
 ## Engenharia do port nativo
 
@@ -41,7 +40,7 @@ Consulte [docs/GC_RECOMP_INTEGRATION.md](docs/GC_RECOMP_INTEGRATION.md) para o f
 
 ## Compilação
 
-O workflow `.github/workflows/android-apk.yml` compila um APK Debug em pushes para `main`, pull requests e execução manual. Quando terminar com sucesso, baixe o artefato `hm-recompiler-studio-debug` em **Actions**.
+O workflow `.github/workflows/android-apk.yml` compila um APK Debug quando há alterações no app ou na configuração Gradle. A última compilação Android confirmada passou e gerou o artefato `hm-recompiler-studio-debug` em **Actions**. O binário é de depuração e ainda não é um pacote assinado para distribuição pública.
 
 Ambiente: JDK 17, Android SDK 35, Gradle 8.9, Android Gradle Plugin 8.7.3 e Kotlin 1.9.24.
 
