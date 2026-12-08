@@ -32,7 +32,7 @@ Imagem GameCube US identificada como `GYWEE9`:
 - SHA-1 do DOL extraído: `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374`.
 - Módulos REL conhecidos: `wlp0.rel`, `wlp1.rel`, `wlp2.rel`.
 
-Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. O APK Debug 0.2.0 foi compilado com sucesso pelo GitHub Actions (run 13, commit `d6cc7d8`); isso valida a compilação do aplicativo Android, não a execução do jogo recompilado.
+Os hashes acima foram conferidos na execução de teste do parser RVZ Kotlin. O APK Debug 0.2.1 foi compilado com sucesso pelo GitHub Actions (run 38, commit `9e1f97c`) e inspecionado para confirmar as bibliotecas nativas Zstandard Android; isso valida o pacote de análise ISO/RVZ, não a execução do jogo recompilado.
 
 ## Engenharia do port nativo
 
