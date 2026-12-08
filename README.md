@@ -51,7 +51,7 @@ A primeira etapa verifica o SHA-1 do DOL GYWEE9, executa gcdiscover e usa gcbe p
 
 O launcher depende de SDL2 e OpenGL ES 3.1 e ainda precisa ser testado no Arch R específico do R36S. A primeira triagem headless deve revelar o primeiro bloqueio de boot, DSP/áudio, GX, OSLink ou REL.
 
-## Integração com Arch R / PortMaster
+## Auditoria dos módulos REL\n\nA análise local dos arquivos enviados encontrou 32.637 relocations efetivas nos três RELs, sem erros estruturais. `wlp0.rel` e `wlp1.rel` importam `wlp2.rel`; os três também importam o DOL principal. Veja [o relatório detalhado](docs/REL_AUDIT_GYWEE9.md). O runtime gc-recomp possui tradução dinâmica de módulos ligados por OSLink, mas isso ainda não foi validado durante a execução deste jogo.\n\n## Integração com Arch R / PortMaster
 
 O pacote de instalação manual segue o layout do Arch R, carrega `control.txt`/`mod_ArchR.txt`, usa `get_controls`, Wayland, PulseAudio e fullscreen via `pm_platform_helper`. A documentação está em [docs/ARCHR_PORTMASTER.md](docs/ARCHR_PORTMASTER.md). O frontend usa GLES 3.1; isso não exige OpenGL desktop nem Vulkan.
 
