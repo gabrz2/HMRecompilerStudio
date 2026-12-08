@@ -58,7 +58,7 @@ O parser verificou:
 
 Resultado com o main.dol enviado:
 - 3 módulos analisados.
-- 3 streams agregados por módulos e 8 import streams individuais.
+- 8 import streams individuais (3 em wlp0.rel, 3 em wlp1.rel e 2 em wlp2.rel).
 - 32.668 registros de relocação lidos.
 - 32.637 relocations efetivas.
 - **0 erros de estrutura, patch fora de seção ou destino não resolvido no conjunto fornecido.**
