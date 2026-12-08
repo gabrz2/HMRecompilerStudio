@@ -1,0 +1,86 @@
+name: Build host translator tools
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/host-translator-tools.yml"
+      - "scripts/validate-gcbe.py"
+
+permissions:
+  contents: read
+
+jobs:
+  build-host-tools:
+    name: Build gcdiscover and gcbe for x86-64 Linux
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install compiler and build tools
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build git
+
+      - name: Checkout pinned gc-recomp and Starlet
+        env:
+          GC_RECOMP_REF: f0478559373feaa08deac2a4a5f117d978b6cf21
+        run: |
+          git clone https://github.com/Producdevity/gc-recomp.git "$RUNNER_TEMP/gc-recomp"
+          git -C "$RUNNER_TEMP/gc-recomp" fetch --depth 1 origin "$GC_RECOMP_REF"
+          git -C "$RUNNER_TEMP/gc-recomp" checkout --detach FETCH_HEAD
+          git -C "$RUNNER_TEMP/gc-recomp" submodule update --init --recursive
+
+      - name: Configure host-side translator
+        run: |
+          cmake -S "$RUNNER_TEMP/gc-recomp" -B build-host -G Ninja \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGC_BUILD_RECOMPILER=ON \
+            -DGC_BACKEND=ON \
+            -DGC_FRONTEND=OFF \
+            -DGC_TESTS=OFF \
+            -DSTARLET_GLES=OFF \
+            -DSTARLET_TESTS=OFF
+
+      - name: Build host-side translation tools
+        run: cmake --build build-host --parallel 3 --target gcdiscover gcbe
+
+      - name: Verify x86-64 tools
+        run: |
+          mkdir -p dist
+          DISCOVER="$(find build-host -type f -name gcdiscover -perm /111 -print -quit)"
+          GCBE="$(find build-host -type f -name gcbe -perm /111 -print -quit)"
+          test -n "$DISCOVER" && test -n "$GCBE"
+          cp "$DISCOVER" dist/gcdiscover
+          cp "$GCBE" dist/gcbe
+          for name in gcdiscover gcbe; do
+            file "dist/$name"
+            readelf -h "dist/$name" | grep -E "Class:|Machine:"
+            if ldd "dist/$name" | grep -q "not found"; then ldd "dist/$name"; exit 1; fi
+          done
+
+      - name: Smoke-test host translator
+        run: |
+          python3 - <<'PY'
+          import pathlib, struct
+          dol = bytearray(0x110)
+          struct.pack_into(">I", dol, 0x00, 0x100)
+          struct.pack_into(">I", dol, 0x48, 0x80003100)
+          struct.pack_into(">I", dol, 0x90, 0x10)
+          struct.pack_into(">I", dol, 0xE0, 0x80003100)
+          struct.pack_into(">4I", dol, 0x100, 0x9421FFF0, 0x3860002A, 0x4E800020, 0x60000000)
+          pathlib.Path("smoke.dol").write_bytes(dol)
+          PY
+          dist/gcdiscover --dol smoke.dol --out smoke.symbols
+          dist/gcbe --dol smoke.dol --symbols smoke.symbols --config game-config/game.cfg --out smoke.gcbe
+          SMOKE_SHA1="$(sha1sum smoke.dol | awk '{print $1}')"
+          python3 scripts/validate-gcbe.py smoke.gcbe --dol-sha1 "$SMOKE_SHA1" --flags 0
+
+      - name: Upload host translator tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: gc-tools-linux-x86_64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
