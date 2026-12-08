@@ -99,7 +99,7 @@ jobs:
           bash -n dist/HMAWL/scripts/pretranslate-hmawl.sh
           bash -n dist/HMAWL/scripts/run-hmawl-headless.sh
           bash -n dist/HMAWL/scripts/check-archr.sh
-          python3 -m py_compile dist/HMAWL/scripts/analyze-rel.py
+          python3 -c "import ast, pathlib; ast.parse(pathlib.Path('dist/HMAWL/scripts/analyze-rel.py').read_text())"
           python3 -m json.tool dist/HMAWL/port.json >/dev/null
 
       - name: Verify AArch64 executables and dynamic dependencies
