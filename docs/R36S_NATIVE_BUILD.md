@@ -57,6 +57,33 @@ Saídas em build-hmawl/output/:
 
 O script gera diagnóstico; não altera nem recompila os módulos REL offline. O gc-recomp traduz módulos ligados dinamicamente através do mecanismo de OSLink quando o jogo carrega os módulos. Não presumir que isso esteja validado neste título até o teste confirmar.
 
+## Auditoria dos módulos REL extraídos
+
+A auditoria estrutural dos três RELs extraídos do disco US GYWEE9 confirmou os seguintes dados. O script `scripts/analyze-rel.py` lê cabeçalho, tabela de seções, BSS, tabela de imports e fluxos de relocação sem alterar os arquivos.
+
+| Módulo | ID REL | Seções | Código executável | Seções inicializadas | BSS |
+|---|---:|---:|---:|---:|---:|
+| wlp0.rel | 1 | 22 | 192.280 B | 232.068 B | 0x4144 |
+| wlp1.rel | 2 | 22 | 287.060 B | 311.568 B | 0x4AF4 |
+| wlp2.rel | 3 | 21 | 137.344 B | 176.783 B | 0x304 |
+
+### Dependências observadas nas tabelas de import
+
+- Os três módulos importam o módulo 0, que corresponde ao executável principal (DOL).
+- Os três módulos possuem relocação interna/self-relocation (cada um importa seu próprio ID).
+- wlp0.rel e wlp1.rel também importam o módulo 3 (wlp2.rel).
+- wlp2.rel não apresenta import de wlp0.rel nem de wlp1.rel.
+
+Os fluxos foram terminados por registros `R_DOLPHIN_END`. Os registros de relocação encontrados incluem `ADDR32` (1), `ADDR16_LO` (4), `ADDR16_HA` (6), `REL24` (10), `R_DOLPHIN_NOP` (201), `R_DOLPHIN_SECTION` (202) e `R_DOLPHIN_END` (203). A quantidade por módulo e por import pode ser reproduzida executando:
+
+```sh
+python3 scripts/analyze-rel.py /caminho/wlp0.rel /caminho/wlp1.rel /caminho/wlp2.rel --json rel-audit.json
+```
+
+### Implicação para a recompilação
+
+Os RELs não são apenas blobs independentes que possam ser concatenados ao DOL. Eles possuem seções relocáveis e dependências explícitas com o DOL e com wlp2.rel. O caminho prioritário é preservar o carregamento dinâmico do jogo e a semântica de OSLink/OSUnlink no runtime, traduzindo as seções executáveis e aplicando as relocations conforme o módulo é carregado. Não se deve considerar os RELs integrados até que o log do runtime confirme a carga dos IDs 1, 2 e 3 e a resolução das referências externas.
+
 ## Construir o frontend gráfico para R36S
 
 Depois de instalar as dependências SDL2 e OpenGL ES 3.1 do sistema, rode:
