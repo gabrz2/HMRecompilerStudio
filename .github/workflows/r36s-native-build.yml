@@ -52,6 +52,36 @@ jobs:
         run: |
           cmake --build build-r36s --parallel 3 --target hmawl_port gcdiscover gcbe gc-headless-gcbe
 
+      - name: Smoke test gcdiscover and gcbe with a synthetic DOL
+        run: |
+          python3 - <<'PY'
+          import pathlib, struct
+          dol = bytearray(0x110)
+          struct.pack_into(">I", dol, 0x00, 0x100)          # text section file offset
+          struct.pack_into(">I", dol, 0x48, 0x80003100)     # text section guest address
+          struct.pack_into(">I", dol, 0x90, 0x10)           # text section size
+          struct.pack_into(">I", dol, 0xE0, 0x80003100)     # entry point
+          struct.pack_into(">4I", dol, 0x100,
+                           0x9421FFF0,  # stwu r1,-16(r1)
+                           0x3860002A,  # li r3,42
+                           0x4E800020,  # blr
+                           0x60000000)  # nop
+          pathlib.Path("smoke.dol").write_bytes(dol)
+          PY
+          build-r36s/gcdiscover --dol smoke.dol --out smoke.symbols
+          test -s smoke.symbols
+          build-r36s/gcbe --dol smoke.dol --symbols smoke.symbols --config game-config/game.cfg --out smoke.gcbe
+          python3 - <<'PY'
+          import pathlib, struct
+          blob = pathlib.Path("smoke.gcbe").read_bytes()
+          assert len(blob) > 64, "GCBE output too small"
+          assert blob[:4] == b"GCBE", "GCBE signature missing"
+          version, flags, translator = struct.unpack_from("<3I", blob, 4)
+          assert version == 1, f"unexpected GCBE version: {version}"
+          assert translator == 32, f"unexpected translator ID: {translator}"
+          print(f"gcdiscover + gcbe smoke test passed: {len(blob)} byte GCBE, flags={flags}")
+          PY
+
       - name: Assemble Arch R PortMaster package
         run: |
           set -euo pipefail
