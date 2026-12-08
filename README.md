@@ -19,8 +19,8 @@ Aplicativo Android para preparar a engenharia reversa e a futura recompilação 
 ### Estado do port nativo
 - Fonte do launcher SDL2/GLES e integração CMake com gc-recomp adicionadas em `native-port/`.
 - Workflow para compilar em runner Linux ARM64 adicionado em `.github/workflows/r36s-native-build.yml`.
-- Build nativo ainda em validação; nenhum launcher ARM64 final foi confirmado até o momento.
-- Ainda falta executar o DOL do jogo no gcbe e validar boot, DSP/áudio, GX, RELs, controles e desempenho no R36S.
+- Launcher nativo compilado com sucesso em runner Linux ARM64 e validado como ELF64 Machine AArch64. O artefato `hmawl-r36s-arm64-launcher` foi gerado no Actions run 5 (commit `8aee29a`).
+- Ainda falta gerar a imagem `.gcbe` a partir do DOL deste jogo e executar a primeira inicialização. Boot, DSP/áudio, GX, RELs, controles, compatibilidade de bibliotecas e desempenho no R36S permanecem sem validação.
 
 A contagem de candidatos a função é heurística e não representa uma análise CFG completa. A extração dos arquivos não significa que o jogo já esteja recompilado ou jogável no R36S.
 
