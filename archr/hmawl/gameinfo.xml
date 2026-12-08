@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Harvest Moon A Wonderful Life.sh</path>
+    <name>Harvest Moon: A Wonderful Life (Experimental)</name>
+    <desc>Experimental native ARM64 GameCube recompilation. Requires user-supplied game files and is not yet confirmed to boot.</desc>
+  </game>
+</gameList>
