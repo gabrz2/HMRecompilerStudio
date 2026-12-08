@@ -73,6 +73,23 @@ O alvo cria native-port/hmawl_port usando o frontend oficial SDL2/GLES do gc-rec
 
 O launcher usa EFB height 480 como baseline NTSC inicial; confirme o render mode específico do título. A presença do executável não confirma compatibilidade de DSP/GX ou desempenho.
 
+
+## Resultado confirmado da compilação do launcher
+
+Em 8 de dezembro de 2026, o workflow **Build R36S ARM64 frontend** (run 5) terminou com sucesso:
+- Repositório: HMRecompilerStudio, commit `8aee29ae983320d26ddc0b83f26339f128d961bb`.
+- Runner: Linux ARM64 (Ubuntu 24.04 ARM).
+- Compilador: Clang/Clang++.
+- Resultado: `hmawl_port`, ELF 64-bit PIE, machine `AArch64`.
+- Artefato: `hmawl-r36s-arm64-launcher`, 1.141.896 bytes no ZIP do Actions; executável extraído com 2.628.168 bytes.
+- SHA-256 do executável: `4f01b5d2e98477265648156eb78268b001925c80e6dd7e87ccb1b35160b03c1f`.
+
+A verificação `ldd` no runner encontrou SDL2, GLESv2, libc/libstdc++, ALSA/PulseAudio e dependências opcionais do SDL2 para X11/Wayland/GBM. A imagem Arch R específica do R36S ainda não foi testada; confirme no aparelho que as bibliotecas compartilhadas exigidas estão presentes e que o driver oferece OpenGL ES 3.1. Um `ldd` sem dependências ausentes é necessário, mas não suficiente para confirmar compatibilidade gráfica.
+
+O pacote portátil preparado fora do repositório inclui o executável, `run-hmawl.sh` e o perfil inicial `game.cfg`. Ele não inclui DOL, REL, ISO nem RVZ do jogo.
+
+**Limite deste resultado:** foi compilado e identificado o launcher Linux AArch64. O DOL GYWEE9 ainda não foi traduzido em uma imagem `.gcbe` neste ambiente, e não houve teste de inicialização no R36S. Portanto, isto não deve ser chamado de port jogável.
+
 ## Depois da triagem
 
 O teste headless não apresenta vídeo nem áudio. Quando o boot passar e os primeiros erros estiverem resolvidos, será necessário construir o frontend SDL2/OpenGL ES 3.1, mapear os controles do R36S, validar o DSP de Harvest Moon e medir desempenho real.
