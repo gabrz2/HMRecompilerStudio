@@ -1,58 +1,66 @@
-# Integração específica com Arch R — R36S
+# Harvest Moon: A Wonderful Life — Arch R / R36S
 
-Este port agora é empacotado no formato de ports do Arch R/PortMaster, em vez de ser apenas um binário para iniciar por SSH.
+**Status: experimental.** This package contains an ARM64 recompilation toolchain and a PortMaster-style launcher. The actual game has not yet been confirmed to boot on the R36S.
 
-## Perfil oficial da plataforma considerado
+## Manual installation on Arch R
 
-A documentação de ports do Arch R descreve o RK3326 como AArch64, userland Arch Linux ARM/glibc 2.40, 1 GB de RAM, compositor sway/Wayland e áudio PipeWire com PulseAudio compatibility. A resolução do R36S é 640×480.
+Copy these two items from the package into the Ports folder on the ROMs partition:
 
-A renderização deste launcher usa SDL2 + OpenGL ES 3.1. O Arch R documenta GLES 3.x no libmali e até GLES 3.1 no Mesa/Panfrost. Portanto, o frontend não exige OpenGL desktop nem Vulkan e, pela API gráfica escolhida, não deve exigir troca obrigatória para Panfrost. Isso ainda precisa ser verificado no aparelho.
+- `Harvest Moon A Wonderful Life.sh` → `/storage/roms/ports/`
+- `hmawl/` → `/storage/roms/ports/hmawl/`
 
-## Integração PortMaster
+The same location may be exposed as `/roms/ports/` by the PortMaster environment.
 
-O pacote contém:
-- `Harvest Moon A Wonderful Life.sh` na raiz do pacote, com a assinatura `# PORTMASTER:`.
-- `HMAWL/port.json` com arquitetura `aarch64`.
-- binários `hmawl_port`, `gcdiscover`, `gcbe` e `gc-headless-gcbe`.
-- scripts, configuração e documentação na pasta HMAWL.
+Place your own files in `hmawl/`:
 
-O script de entrada:
-1. localiza e carrega `control.txt`;
-2. carrega `mod_ArchR.txt` quando disponível;
-3. chama `get_controls` para gerar `SDL_GAMECONTROLLERCONFIG_FILE` e preparar as bibliotecas de compatibilidade;
-4. usa Wayland e PulseAudio (PipeWire) para SDL e define `SDL_APP_ID=hmawl_port` para coincidir com o identificador passado a `pm_platform_helper`;
-5. chama `pm_platform_helper` para colocar a janela `hmawl_port` em tela cheia no sway;
-6. pré-traduz o DOL local se o cache ainda não existir;
-7. executa o jogo e chama `pm_finish` ao sair.
+- `HarvestMoon.rvz`: your original GameCube image, NTSC-U GYWEE9.
+- `main.dol`: optional DOL exported by HM Recompiler Studio 0.2.1. It is only needed if you want the R36S itself to run the first translation.
 
-A metadata não declara `opengl` em `attr.reqs`, pois o port usa GLES, não OpenGL desktop. O launcher pede contexto ES 3.1, dentro do limite documentado para Panfrost; libmali oferece GLES 3.x.
+The launcher checks for `symbols.txt` and `SHADER_CACHE/GYWEE9.gcbe`. When both are present, a separate `main.dol` is not required on the R36S. You can generate the cache on another Linux AArch64 machine and transfer those two outputs into `hmawl/`.
 
-## Instalação
+## Optional pretranslation on Linux AArch64
 
-Extraia o artefato `hmawl-r36s-archr-portmaster` e copie:
-- o script `Harvest Moon A Wonderful Life.sh` para `/storage/roms/ports/`;
-- a pasta `HMAWL/` para `/storage/roms/ports/HMAWL/`.
+From the `hmawl/` folder, with `main.dol` copied there:
 
-Na pasta `HMAWL/`, adicione os arquivos próprios:
-- `main.dol` exportado do aplicativo;
-- `HarvestMoon.rvz` (sua imagem original do jogo).
+```sh
+bash scripts/pretranslate-hmawl.sh ./main.dol
+```
 
-Abra **Ports → Harvest Moon: A Wonderful Life**. A primeira inicialização gera `symbols.txt` e `SHADER_CACHE/GYWEE9.gcbe` localmente; essa tradução pode demorar.
+The script verifies the known DOL SHA-1 before running `gcdiscover` and `gcbe`. It writes `symbols.txt` and `SHADER_CACHE/GYWEE9.gcbe`, then validates the GCBE header, DOL hash, offsets, functions, imports and relocations.
 
-## Diagnóstico no console
+For a preliminary headless test:
 
-Para coletar o ambiente antes/depois do primeiro teste, execute na pasta HMAWL:
+```sh
+bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
+```
+
+The headless test does not render video or play audio. It is intended to capture the first boot/runtime failure.
+
+## Arch R integration
+
+The launcher sources Arch R's PortMaster control files, obtains the SDL controller mapping, selects Wayland and PulseAudio (PipeWire compatibility), and asks the sway helper to fullscreen the SDL window. The native frontend requests OpenGL ES 3.1.
+
+To capture system compatibility information on the R36S:
 
 ```sh
 bash scripts/check-archr.sh
 ```
 
-Isso cria `archr-diagnostic.txt` sem incluir a imagem de jogo. Depois de iniciar pela lista Ports, confira:
-- `/var/log/exec.log`: saída do script e runtime;
-- `HMAWL/gcdiscover.log`: descoberta de funções;
-- `HMAWL/gcbe.log`: tradução PowerPC → GCBE;
-- `HMAWL/headless.log`: somente se a triagem headless for executada manualmente.
+This writes `archr-diagnostic.txt` without including the game image.
 
-Teste também `ldd HMAWL/hmawl_port` no próprio R36S e procure dependências com `not found`. Não copie `libEGL`, `libGLES`, `libgbm` ou bibliotecas de driver para o port: o Arch R precisa usar as bibliotecas correspondentes ao driver ativo.
+## Included and excluded files
 
-**Status:** o pacote e o launcher foram compilados para AArch64, mas a compatibilidade do runtime com a imagem Arch R específica, o boot do jogo, DSP, GX, OSLink/REL, áudio e controles ainda não foram testados no R36S.
+Included: native ARM64 launcher, `gcdiscover`, `gcbe`, headless runner, scripts, game configuration and the applicable open-source license notices.
+
+Not included: ISO/RVZ, DOL, REL modules, saves, game assets or any copyrighted game data. You must supply your own original game files.
+
+## Verification status
+
+- All four executables compile as ELF64 AArch64.
+- The build checks their dynamic dependencies.
+- Shell and Python helper scripts are syntax-checked.
+- A synthetic PowerPC DOL passes through `gcdiscover` and `gcbe`, producing a valid GCBE blob.
+- The actual GYWEE9 DOL has not yet been translated in the build workflow.
+- Boot, DSP/audio, GX, OSLink/REL loading, controls and performance remain unverified on the R36S.
+
+Thanks to the original developers and publishers for creating Harvest Moon: A Wonderful Life. This package contains no game code or assets from the original release.
