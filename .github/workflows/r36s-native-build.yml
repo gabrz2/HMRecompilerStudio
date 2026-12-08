@@ -79,13 +79,14 @@ jobs:
           3. Rode: bash scripts/pretranslate-hmawl.sh ./main.dol
           4. Rode: bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
           5. Se a triagem passar: bash run-hmawl.sh ./HarvestMoon.rvz
+          Auditoria REL: python3 scripts/analyze-rel.py HM-REL-Modules.zip --dol main.dol
           
           O DOL GYWEE9 deve ter SHA-1 1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374.
           symbols.txt e SHADER_CACHE/GYWEE9.gcbe são criados localmente.
           Não inclui ISO/RVZ, DOL, REL, assets ou conteúdo proprietário do jogo.
           A compilação ainda não comprova compatibilidade ou jogabilidade no R36S.
           EOF
-          chmod +x dist/hmawl_port dist/gcdiscover dist/gcbe dist/gc-headless-gcbe dist/*.sh dist/analyze-rel.py
+          chmod +x dist/hmawl_port dist/gcdiscover dist/gcbe dist/gc-headless-gcbe dist/scripts/*.sh dist/scripts/analyze-rel.py
 
       - name: Verify AArch64 executables and dependencies
         run: |
