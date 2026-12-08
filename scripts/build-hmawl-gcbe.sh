@@ -39,6 +39,7 @@ done
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="${HM_WORK:-$ROOT/build-hmawl}"
 GC_DIR="${GC_RECOMP_DIR:-$WORK/gc-recomp}"
+GC_RECOMP_REF="${GC_RECOMP_REF:-f0478559373feaa08deac2a4a5f117d978b6cf21}"
 BUILD="$WORK/build"
 OUT="$WORK/output"
 CONFIG="${GAME_CONFIG:-$ROOT/game-config/game.cfg}"
@@ -46,10 +47,11 @@ mkdir -p "$WORK" "$OUT"
 
 if [[ ! -d "$GC_DIR/.git" ]]; then
   mkdir -p "$(dirname "$GC_DIR")"
-  git clone --recurse-submodules https://github.com/Producdevity/gc-recomp.git "$GC_DIR"
-else
-  git -C "$GC_DIR" submodule update --init --recursive
+  git clone https://github.com/Producdevity/gc-recomp.git "$GC_DIR"
 fi
+git -C "$GC_DIR" fetch --depth 1 origin "$GC_RECOMP_REF"
+git -C "$GC_DIR" checkout --detach FETCH_HEAD
+git -C "$GC_DIR" submodule update --init --recursive
 
 [[ -d "$GC_DIR/third_party/starlet" ]] || { echo "Submódulo Starlet não foi encontrado." >&2; exit 1; }
 if [[ ! -f "$CONFIG" ]]; then
