@@ -43,13 +43,13 @@ if [ ! -f "$DISC" ]; then
     pm_finish
     exit 1
 fi
-if [ ! -f "$DOL" ]; then
-    echo "Coloque o main.dol exportado pelo HM Recompiler Studio em: $DOL"
-    pm_finish
-    exit 1
-fi
 
 if [ ! -s "$GAMEDIR/symbols.txt" ] || [ ! -s "$GAMEDIR/SHADER_CACHE/GYWEE9.gcbe" ]; then
+    if [ ! -f "$DOL" ]; then
+        echo "Cache ARM64 ausente. Coloque main.dol em $DOL ou pré-traduza no Debian AArch64 do celular e copie symbols.txt + SHADER_CACHE/GYWEE9.gcbe."
+        pm_finish
+        exit 1
+    fi
     echo "Preparando tradução ARM64 do DOL GYWEE9. A primeira execução pode demorar."
     if ! bash "$GAMEDIR/scripts/pretranslate-hmawl.sh" "$DOL"; then
         echo "A pré-tradução falhou. Consulte gcdiscover.log e gcbe.log em $GAMEDIR."
