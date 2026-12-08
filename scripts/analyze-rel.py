@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Audita a estrutura e as tabelas de relocação de módulos REL do GameCube.
+"""Auditoria estrutural e de relocações dos módulos REL GameCube.
 
-Uso:
-  python3 scripts/analyze-rel.py caminho/para/REL...
-  python3 scripts/analyze-rel.py pasta-com-rel/*.rel --json rel-audit.json
+Exemplo:
+  python3 analyze-rel.py wlp0.rel wlp1.rel wlp2.rel --dol main.dol --json rel-audit.json
+  python3 analyze-rel.py HM-REL-Modules.zip --dol main.dol
 
-Não modifica os módulos e não contém dados do jogo.
+O script não modifica os arquivos de entrada.
 """
 import argparse
 import collections
@@ -14,124 +14,174 @@ import json
 import os
 import struct
 import sys
+import zipfile
 
-END = 203
-SECTION = 202
-NOP = 201
+END, SECTION, NOP = 203, 202, 201
+WIDTH = {1:4, 2:4, 3:2, 4:2, 5:2, 6:2, 7:4, 8:4, 9:4, 10:4, 11:4, 12:4, 13:4}
 
-def u32(data, offset):
-    if offset < 0 or offset + 4 > len(data):
-        raise ValueError(f"u32 fora do arquivo em 0x{offset:X}")
-    return struct.unpack_from(">I", data, offset)[0]
+def u32(data, off):
+    if off < 0 or off + 4 > len(data):
+        raise ValueError(f"u32 fora do arquivo em 0x{off:X}")
+    return struct.unpack_from(">I", data, off)[0]
+
+def parse_dol(path):
+    data = open(path, "rb").read()
+    if len(data) < 0x100:
+        raise ValueError("Cabeçalho DOL truncado")
+    segments = []
+    for i in range(18):
+        addr, size = u32(data, 0x48+i*4), u32(data, 0x90+i*4)
+        if size:
+            segments.append((addr, addr+size, "text" if i < 7 else "data", i))
+    bss, bss_size = u32(data, 0xD8), u32(data, 0xDC)
+    if bss_size:
+        segments.append((bss, bss+bss_size, "bss", "bss"))
+    return {"sha1":hashlib.sha1(data).hexdigest(),"segments":segments}
 
 def parse_rel(path):
     data = open(path, "rb").read()
     if len(data) < 0x4C:
-        raise ValueError(f"{path}: arquivo menor que o cabeçalho REL")
-    module_id = u32(data, 0x00)
-    num_sections = u32(data, 0x0C)
-    section_info = u32(data, 0x10)
-    version = u32(data, 0x1C)
-    bss_size = u32(data, 0x20)
-    import_offset = u32(data, 0x28)
-    import_size = u32(data, 0x2C)
-
-    if num_sections > 4096 or section_info + num_sections * 8 > len(data):
+        raise ValueError(f"{path}: cabeçalho REL v3 truncado")
+    h = {
+        "module_id":u32(data,0x00),"num_sections":u32(data,0x0C),
+        "section_info":u32(data,0x10),"version":u32(data,0x1C),
+        "bss_size":u32(data,0x20),"rel_offset":u32(data,0x24),
+        "imp_offset":u32(data,0x28),"imp_size":u32(data,0x2C),
+        "prolog_section":data[0x30],"epilog_section":data[0x31],
+        "unresolved_section":data[0x32],"bss_section":data[0x33],
+        "prolog_offset":u32(data,0x34),"epilog_offset":u32(data,0x38),
+        "unresolved_offset":u32(data,0x3C),"align":u32(data,0x40),
+        "bss_align":u32(data,0x44),"fix_size":u32(data,0x48)
+    }
+    if h["version"] not in (1,2,3):
+        raise ValueError(f"{path}: versão REL desconhecida {h['version']}")
+    if h["num_sections"] > 4096 or h["section_info"]+h["num_sections"]*8 > len(data):
         raise ValueError(f"{path}: tabela de seções inválida")
-    if import_size % 8 or import_offset + import_size > len(data):
+    if h["imp_size"] % 8 or h["imp_offset"]+h["imp_size"] > len(data):
         raise ValueError(f"{path}: tabela de imports inválida")
 
-    sections = []
-    for idx in range(num_sections):
-        raw_offset, size = struct.unpack_from(">II", data, section_info + idx * 8)
-        offset = raw_offset & 0xFFFFFFFC
-        executable = bool(raw_offset & 1)
-        if offset and offset + size > len(data):
-            raise ValueError(f"{path}: seção {idx} ultrapassa o arquivo")
-        sections.append({
-            "index": idx, "file_offset": offset, "executable": executable,
-            "size": size, "bss": offset == 0 and size != 0
-        })
+    sections=[]
+    for i in range(h["num_sections"]):
+        raw,size=struct.unpack_from(">II",data,h["section_info"]+8*i)
+        off=raw & 0xFFFFFFFC
+        if off and off+size>len(data):
+            raise ValueError(f"{path}: seção {i} ultrapassa o arquivo")
+        sections.append({"index":i,"offset":off,"size":size,
+                         "executable":bool(raw&1),"bss":off==0 and size>0})
 
-    imports = []
-    for pos in range(import_offset, import_offset + import_size, 8):
-        imports.append(struct.unpack_from(">II", data, pos))
-
-    streams = []
-    type_counts = collections.Counter()
-    import_counts = collections.Counter()
-    for stream_index, (target_module, reloc_offset) in enumerate(imports):
-        if reloc_offset + 8 > len(data):
-            raise ValueError(f"{path}: relocation stream inválido em 0x{reloc_offset:X}")
-        pos = reloc_offset
-        stream_types = collections.Counter()
-        count = 0
-        while pos + 8 <= len(data):
-            delta, reloc_type, section, addend = struct.unpack_from(">HBBI", data, pos)
-            stream_types[reloc_type] += 1
-            type_counts[reloc_type] += 1
-            count += 1
-            pos += 8
-            if reloc_type == END:
+    imports=[struct.unpack_from(">II",data,p)
+             for p in range(h["imp_offset"],h["imp_offset"]+h["imp_size"],8)]
+    streams,relocations,types,errors=[],[],collections.Counter(),[]
+    for target,reloc_offset in imports:
+        if reloc_offset+8>len(data):
+            raise ValueError(f"{path}: stream inválido em 0x{reloc_offset:X}")
+        p,source_section,patch_offset=reloc_offset,None,0
+        counts=collections.Counter()
+        real=nops=section_markers=0
+        ended=False
+        unknown=[]
+        while p+8<=len(data):
+            delta,typ,section,addend=struct.unpack_from(">HBBI",data,p)
+            rec_pos=p
+            p+=8
+            counts[typ]+=1
+            types[typ]+=1
+            if typ==END:
+                ended=True
                 break
-            if count > 2_000_000:
-                raise ValueError(f"{path}: relocation stream sem terminador")
-        else:
-            raise ValueError(f"{path}: relocation stream truncado")
-        if not stream_types[END]:
-            raise ValueError(f"{path}: relocation stream sem R_DOLPHIN_END")
-        streams.append({
-            "target_module": target_module,
-            "offset": reloc_offset,
-            "records_including_markers": count,
-            "types": {str(k): v for k, v in sorted(stream_types.items())}
-        })
-        import_counts[target_module] += count
+            if typ==SECTION:
+                source_section,patch_offset=section,0
+                section_markers+=1
+                if source_section>=len(sections):
+                    errors.append(f"{path}: SECTION escolheu seção de origem inválida {source_section}")
+                continue
+            if typ==NOP:
+                patch_offset+=delta
+                nops+=1
+                continue
+            patch_offset+=delta
+            real+=1
+            width=WIDTH.get(typ,4)
+            if typ not in WIDTH:
+                unknown.append(typ)
+            if source_section is None:
+                errors.append(f"{path}: relocação antes de SECTION em 0x{rec_pos:X}")
+            elif source_section<len(sections) and patch_offset+width>sections[source_section]["size"]:
+                errors.append(f"{path}: patch fora da seção {source_section} em 0x{patch_offset:X}")
+            relocations.append({"target_module":target,"source_section":source_section,
+                                "patch_offset":patch_offset,"type":typ,
+                                "target_section":section,"addend":addend})
+        if not ended:
+            errors.append(f"{path}: stream do módulo {target} sem END")
+        streams.append({"target_module":target,"offset":reloc_offset,
+                        "records":sum(counts.values()),"relocations":real,"nops":nops,
+                        "section_markers":section_markers,"end_markers":counts[END],
+                        "types":dict(sorted(counts.items())),"unknown_types":sorted(set(unknown))})
 
-    executable_bytes = sum(s["size"] for s in sections if s["executable"])
-    initialized_bytes = sum(s["size"] for s in sections if s["file_offset"] != 0)
-    bss_sections = [s for s in sections if s["bss"]]
-    return {
-        "file": os.path.basename(path),
-        "size": len(data),
-        "sha1": hashlib.sha1(data).hexdigest(),
-        "module_id": module_id,
-        "version": version,
-        "section_count": num_sections,
-        "executable_bytes": executable_bytes,
-        "initialized_section_bytes": initialized_bytes,
-        "bss_size": bss_size,
-        "bss_sections": bss_sections,
-        "sections": sections,
-        "imports": streams,
-        "relocation_records_including_markers": sum(type_counts.values()),
-        "relocation_types": {str(k): v for k, v in sorted(type_counts.items())}
-    }
+    return {"file":os.path.basename(path),"size":len(data),
+            "sha1":hashlib.sha1(data).hexdigest(),**h,"sections":sections,
+            "imports":streams,"relocations":relocations,
+            "type_counts":dict(sorted(types.items())),"records":sum(types.values()),
+            "relocation_entries":sum(v for t,v in types.items() if t not in (END,SECTION,NOP)),
+            "errors":errors}
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("files", nargs="+", help="arquivos REL")
-    parser.add_argument("--json", dest="json_path", help="salva relatório JSON")
-    args = parser.parse_args()
-    reports = [parse_rel(path) for path in args.files]
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("files",nargs="+",help="arquivos REL ou ZIP de módulos")
+    ap.add_argument("--dol",help="main.dol para validar imports contra endereços DOL")
+    ap.add_argument("--json",dest="json_path",help="exportar auditoria JSON")
+    args=ap.parse_args()
+    paths=[]
+    for path in args.files:
+        if path.lower().endswith(".zip"):
+            with zipfile.ZipFile(path) as z:
+                for name in z.namelist():
+                    if name.lower().endswith(".rel"):
+                        dest=f"/tmp/{os.path.basename(name)}"
+                        with open(dest,"wb") as f:
+                            f.write(z.read(name))
+                        paths.append(dest)
+        else:
+            paths.append(path)
+    dol=parse_dol(args.dol) if args.dol else None
+    reports=[parse_rel(path) for path in paths]
+    by_id={r["module_id"]:r for r in reports}
+    errors=[]
     for r in reports:
-        print(f'{r["file"]}: id={r["module_id"]} version={r["version"]} '
-              f'sections={r["section_count"]} code={r["executable_bytes"]} '
-              f'initialized={r["initialized_section_bytes"]} BSS=0x{r["bss_size"]:X}')
-        print(f'  SHA-1: {r["sha1"]}')
-        for imp in r["imports"]:
-            print(f'  imports module {imp["target_module"]}: '
-                  f'{imp["records_including_markers"]} records incl. markers; '
-                  f'types={imp["types"]}')
-    if args.json_path:
-        with open(args.json_path, "w", encoding="utf-8") as f:
-            json.dump(reports, f, indent=2)
-            f.write("\n")
-        print(f"JSON salvo em {args.json_path}")
+        errors.extend(r["errors"])
+        for rel in r["relocations"]:
+            target,section,addend=rel["target_module"],rel["target_section"],rel["addend"]
+            if target==0 and dol:
+                if not any(lo<=addend<hi for lo,hi,_,_ in dol["segments"]):
+                    errors.append(f"{r['file']}: destino DOL 0x{addend:X} fora das seções/BSS")
+            elif target in by_id:
+                target_sections=by_id[target]["sections"]
+                if section>=len(target_sections):
+                    errors.append(f"{r['file']}: módulo destino {target}, seção {section} inexistente")
+                elif addend>target_sections[section]["size"]:
+                    errors.append(f"{r['file']}: addend 0x{addend:X} ultrapassa seção {section} do módulo {target}")
+            elif target!=0:
+                errors.append(f"{r['file']}: módulo destino {target} não foi fornecido para auditoria")
 
-if __name__ == "__main__":
-    try:
-        main()
-    except (OSError, ValueError, struct.error) as exc:
-        print(f"ERRO: {exc}", file=sys.stderr)
-        sys.exit(1)
+    for r in reports:
+        executable=sum(s["size"] for s in r["sections"] if s["executable"])
+        initialized=sum(s["size"] for s in r["sections"] if s["offset"])
+        print(f"{r['file']}: id={r['module_id']} v{r['version']} size={r['size']} sections={r['num_sections']}")
+        print(f"  executável={executable} inicializado={initialized} BSS={r['bss_size']} SHA-1={r['sha1']}")
+        print(f"  registros={r['records']} relocations reais={r['relocation_entries']} tipos={r['type_counts']}")
+        for imp in r["imports"]:
+            print(f"  importa módulo {imp['target_module']}: registros={imp['records']} relocations={imp['relocations']} NOP={imp['nops']} SECTION={imp['section_markers']} END={imp['end_markers']}")
+    print("Dependências entre RELs:")
+    for r in reports:
+        deps=sorted({s["target_module"] for s in r["imports"] if s["target_module"] not in (0,r["module_id"])})
+        print(f"  {r['file']} -> {[by_id[d]['file'] for d in deps if d in by_id]}")
+    print(f"TOTAL: registros={sum(r['records'] for r in reports)} relocations reais={sum(r['relocation_entries'] for r in reports)} erros={len(errors)}")
+    for error in errors:
+        print("ERRO:",error)
+    if args.json_path:
+        with open(args.json_path,"w",encoding="utf-8") as f:
+            json.dump({"dol":dol,"modules":reports,"validation_errors":errors},f,indent=2)
+    return 1 if errors else 0
+
+if __name__=="__main__":
+    sys.exit(main())
