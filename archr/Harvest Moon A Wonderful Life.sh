@@ -20,7 +20,7 @@ fi
 source "$controlfolder/control.txt"
 [ -f "$controlfolder/mod_${CFW_NAME}.txt" ] && source "$controlfolder/mod_${CFW_NAME}.txt"
 
-GAMEDIR="/$directory/ports/HMAWL"
+GAMEDIR="/$directory/ports/hmawl"
 cd "$GAMEDIR" || {
     echo "Pasta do port não encontrada: $GAMEDIR"
     pm_finish
@@ -35,6 +35,7 @@ export SDL_APP_ID="hmawl_port"
 
 # Generate the R36S controller mapping and set Arch R compatibility library paths.
 get_controls
+export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 
 DISC="$GAMEDIR/HarvestMoon.rvz"
 DOL="$GAMEDIR/main.dol"
@@ -60,6 +61,8 @@ fi
 
 mkdir -p "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
 
+# Enable PortMaster exit hotkey handling. SDL itself reads the Arch R controller database.
+$GPTOKEYB "hmawl_port" &
 # The native frontend creates a fullscreen Wayland window with app_id hmawl_port.
 pm_platform_helper "$GAMEDIR/hmawl_port"
 "$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
