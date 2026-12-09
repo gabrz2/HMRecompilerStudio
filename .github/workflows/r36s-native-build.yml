@@ -9,6 +9,7 @@ on:
       - "scripts/patch-gc-recomp-di.py"
       - "scripts/patch-gc-recomp-modules.py"
       - "scripts/patch-gc-recomp-osnotify.py"
+      # Re-run native GX regression tests whenever the HMAWL Starlet patch changes.
       - "scripts/patch-starlet-hmawl.py"
       - "scripts/pretranslate-hmawl.sh"
       - "scripts/validate-gcbe.py"
