@@ -9,6 +9,7 @@ on:
       - "scripts/patch-gc-recomp-di.py"
       - "scripts/patch-gc-recomp-modules.py"
       - "scripts/patch-gc-recomp-osnotify.py"
+      - "scripts/patch-starlet-hmawl.py"
       - "scripts/pretranslate-hmawl.sh"
       - "scripts/validate-gcbe.py"
       - "scripts/run-hmawl-headless.sh"
@@ -44,6 +45,7 @@ jobs:
           git -C "$RUNNER_TEMP/gc-recomp" fetch --depth 1 origin "$GC_RECOMP_REF"
           git -C "$RUNNER_TEMP/gc-recomp" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/gc-recomp" submodule update --init --recursive
+          python3 scripts/patch-starlet-hmawl.py "$RUNNER_TEMP/gc-recomp/third_party/starlet"
           python3 - "$RUNNER_TEMP/gc-recomp/backend/loader.cpp" <<'PY'
           from pathlib import Path
           import sys
@@ -89,6 +91,19 @@ jobs:
         run: |
           python3 scripts/patch-gc-recomp-osnotify.py "$RUNNER_TEMP/gc-recomp/runtime/src/cpu.cpp"
 
+      - name: Enable focused Starlet regression tests
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("native-port/CMakeLists.txt")
+          s = p.read_text()
+          old = 'set(STARLET_TESTS OFF CACHE BOOL "" FORCE)'
+          new = 'set(STARLET_TESTS ON CACHE BOOL "" FORCE)'
+          if s.count(old) != 1:
+              raise SystemExit("STARLET_TESTS setting changed unexpectedly")
+          p.write_text(s.replace(old, new))
+          PY
+
       - name: Configure native frontend with Clang
         run: |
           cmake -S native-port -B build-r36s -G Ninja \
@@ -100,6 +115,8 @@ jobs:
       - name: Build launcher, discovery, translator and headless runtime
         run: |
           cmake --build build-r36s --parallel 3 --target hmawl_port gcdiscover gcbe gc-headless-gcbe
+          cmake --build build-r36s --parallel 3 --target starlet_gx_texture_tests starlet_gx_gles_renderer_tests
+          ctest --test-dir build-r36s --output-on-failure -R "starlet_gx_texture|starlet_gx_gles_renderer"
 
       - name: Smoke test gcdiscover and gcbe with a synthetic DOL
         run: |
