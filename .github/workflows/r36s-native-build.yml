@@ -1,3 +1,4 @@
+# Regression diagnostics: include actual GX texture error enum/message.
 name: Build R36S ARM64 toolchain
 
 on:
