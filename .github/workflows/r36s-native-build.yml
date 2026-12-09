@@ -116,7 +116,7 @@ jobs:
         run: |
           cmake --build build-r36s --parallel 3 --target hmawl_port gcdiscover gcbe gc-headless-gcbe
           cmake --build build-r36s --parallel 3 --target starlet_gx_texture_tests starlet_gx_gles_renderer_tests
-          ctest --test-dir build-r36s/gc-recomp/third_party/starlet --output-on-failure -R "starlet_gx_texture|starlet_gx_gles_renderer"
+          ctest --test-dir build-r36s/gc-recomp/starlet --output-on-failure -R "starlet_gx_texture|starlet_gx_gles_renderer"
 
       - name: Smoke test gcdiscover and gcbe with a synthetic DOL
         run: |
