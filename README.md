@@ -47,6 +47,10 @@ Veja [guia Arch R](docs/ARCHR_PORTMASTER.md) e [passos de pré-tradução](docs/
 
 O DOL real passou por `gcdiscover` e `gcbe` em um host Linux x86-64. Foram traduzidas 12.157 funções para um blob GCBE AArch64 de 20.637.936 bytes, com 42 imports, 29.650 relocations e zero instruções inválidas reportadas. O cabeçalho, SHA-1 do DOL, offsets, funções, imports e relocations foram validados. A análise comparativa e as ressalvas estão em [GYWEE9_REAL_TRANSLATION.md](docs/GYWEE9_REAL_TRANSLATION.md). O pacote local pré-traduzido contém apenas símbolos, blob e logs — sem DOL, REL ou RVZ.
 
+## Latência de leitura do disco (DI)
+
+O build 50 adiciona diagnóstico opcional do modelo de leitura do disco, sem alterar os padrões: 3 MB/s, busca de 60/120 ms. Para experimentos, `GCRT_DISC_MBPS`, `GCRT_DISC_SEEK_MS` e `GCRT_DI_TRACE=1` permitem variar e registrar esses custos. Em QEMU, 6 MB/s e 10 ms de busca aumentaram em cerca de 2,3× o fluxo GX processado aos 29 s, mas isso ainda não foi validado no R36S físico e não foi adotado como padrão. Veja [medição de latência DI](docs/QEMU_HEADLESS_GYWEE9.md#diagnostico-de-carregamento-e-latencia-do-disco).
+
 ## Áudio em headless
 
 A captura WAV do build 49 (27,93 s armazenados) ficou silenciosa nos primeiros 20 s e apresentou amostras não-zero no trecho final; isso confirma atividade da saída AI, mas não fidelidade auditiva.
