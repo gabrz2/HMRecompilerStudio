@@ -46,8 +46,10 @@ old_error_helper = """void error(const TextureResult& result, TextureError expec
     check(result.error == expected && !result.snapshot, "error must publish no snapshot");
 }"""
 new_error_helper = """void error(const TextureResult& result, TextureError expected) {
+    static unsigned assertion = 0;
+    ++assertion;
     if (result.error != expected || result.snapshot) {
-        std::cerr << "GX expected error enum " << static_cast<int>(expected)
+        std::cerr << "GX error assertion #" << assertion << ": expected error enum " << static_cast<int>(expected)
                   << ", got " << static_cast<int>(result.error)
                   << ", snapshot=" << static_cast<bool>(result.snapshot)
                   << ", message=" << result.message << '\\n';
