@@ -37,6 +37,15 @@ new_test = """    t.setup(1,8,4);t.memory.image.assign(32,0x5a);t.bp(0x8c,1u<<21
     t.setup(1,1,1);t.bp(0x8c,1u<<22);error(t.capture(),TextureError::unsupported_state);"""
 if test_src.count(old_test) != 1:
     raise SystemExit("texture_tests.cpp did not match the expected pinned source")
-tests.write_text(test_src.replace(old_test, new_test))
+test_src = test_src.replace(old_test, new_test)
+
+# Bit 21 is the preloaded-TMEM flag accepted above, not a reserved sampler bit.
+# Keep the reserved-bit regression coverage for bits 22 and 23 in the table above.
+old_preloaded_rejection = """    t.setup(1,1,1);t.bp(0x8c,1u<<21);error(t.capture(),TextureError::unsupported_state);"""
+if test_src.count(old_preloaded_rejection) != 1:
+    raise SystemExit("texture_tests.cpp preloaded-TMEM rejection assertion changed unexpectedly")
+test_src = test_src.replace(old_preloaded_rejection,
+    "    // Bit 21 is covered by the successful preloaded-TMEM captures above.")
+tests.write_text(test_src)
 
 print("Applied HMAWL preloaded-texture compatibility patch and regression test.")
