@@ -28,6 +28,12 @@ new_test = """    t.setup(1,8,4);t.memory.image.assign(32,0x5a);t.bp(0x8c,1u<<21
     auto preloaded_even=t.capture();ok(preloaded_even);pixel(*preloaded_even.snapshot,0,0,{0x5a,0x5a,0x5a,0x5a});
     t.bp(0x90,1u<<21);auto preloaded_odd=t.capture();ok(preloaded_odd);
     pixel(*preloaded_odd.snapshot,7,3,{0x5a,0x5a,0x5a,0x5a});
+    // Indexed CI14X2 is used by some high-color atlases; exercise it with the
+    // preloaded-TMEM flag so this path also validates TLUT expansion.
+    t.setup(10,1,1);t.memory.image.assign(32,0);t.memory.tlut.assign(32,0x99);
+    t.palette(0,0,1);t.bp(0x8c,1u<<21);
+    auto preloaded_ci14=t.capture();ok(preloaded_ci14);
+    pixel(*preloaded_ci14.snapshot,0,0,{0x99,0x99,0x99,0x99});
     t.setup(1,1,1);t.bp(0x8c,1u<<22);error(t.capture(),TextureError::unsupported_state);"""
 if test_src.count(old_test) != 1:
     raise SystemExit("texture_tests.cpp did not match the expected pinned source")
