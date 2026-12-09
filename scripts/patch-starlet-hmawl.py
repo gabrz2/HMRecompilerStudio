@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Apply the narrowly-scoped HMAWL compatibility patch to the pinned Starlet checkout."""
+from pathlib import Path
+import sys
+
+if len(sys.argv) != 2:
+    raise SystemExit("usage: patch-starlet-hmawl.py PATH_TO_STARLET")
+
+root = Path(sys.argv[1]).resolve()
+source = root / "src/gx/texture.cpp"
+tests = root / "tests/gx/texture_tests.cpp"
+
+src = source.read_text()
+old = """(d.bp_words[3] & 0xe00000) ||
+        (d.bp_words[4] & 0xe00000)"""
+new = """// Bit 21 marks a preloaded TMEM region. The software renderer can sample
+        // its unchanged backing image from TEXIMAGE3 in main memory; bits 22-23
+        // remain reserved and are still rejected.
+        (d.bp_words[3] & 0xc00000) ||
+        (d.bp_words[4] & 0xc00000)"""
+if src.count(old) != 1:
+    raise SystemExit("texture.cpp did not match the expected pinned source")
+source.write_text(src.replace(old, new))
+
+test_src = tests.read_text()
+old_test = """    t.setup(1,1,1);t.bp(0x8c,1u<<21);error(t.capture(),TextureError::unsupported_state);"""
+new_test = """    t.setup(1,8,4);t.memory.image.assign(32,0x5a);t.bp(0x8c,1u<<21);
+    auto preloaded_even=t.capture();ok(preloaded_even);pixel(*preloaded_even.snapshot,0,0,{0x5a,0x5a,0x5a,0x5a});
+    t.bp(0x90,1u<<21);auto preloaded_odd=t.capture();ok(preloaded_odd);
+    pixel(*preloaded_odd.snapshot,7,3,{0x5a,0x5a,0x5a,0x5a});
+    t.setup(1,1,1);t.bp(0x8c,1u<<22);error(t.capture(),TextureError::unsupported_state);"""
+if test_src.count(old_test) != 1:
+    raise SystemExit("texture_tests.cpp did not match the expected pinned source")
+tests.write_text(test_src.replace(old_test, new_test))
+
+print("Applied HMAWL preloaded-texture compatibility patch and regression test.")
