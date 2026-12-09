@@ -95,11 +95,26 @@ O build 51 adiciona rastreamento opt-in da lista `__OSModuleInfoList`. Com a ima
 
 - O módulo `wlp1.rel` aparece como ID 2 em `0x8035cfa0`, versão 3, seis seções, com chave de código `7b56bf1efc7ff897`.
 - A tradução dinâmica foi de 1.355 funções (1,86 s no teste com entrada simulada); o cache é reutilizado nas aparições seguintes.
-- Durante a janela de 20–29 s, o rastreamento registrou quatro transições da lista entre zero e um módulo. Quando reaparece, é sempre o mesmo ID/endereço/chave; não houve tradução nova. Ainda não sabemos se são unlink/relink reais do jogo ou estados transitórios da lista, portanto não devemos “corrigir” isso por filtragem sem observar as notificações OSLink/OSUnlink.
+- Durante a janela de 20–29 s, o rastreamento registrou quatro transições da lista entre zero e um módulo. Quando reaparece, é sempre o mesmo ID/endereço/chave; não houve tradução nova. A inspeção da origem confirmou que a sincronização é chamada pelos HLEs `OSNotifyLink` e `OSNotifyUnlink`; o log do build 51 não separava qual dos dois eventos ocorreu em cada transição.
 - O teste com sequência de botões simulada terminou normalmente aos 30 s, com 25.645.952 bytes GX contabilizados e quatro fibers. Isso confirma que a entrada sintética chega ao runtime, mas não prova que a navegação de menus esteja correta.
 - Um teste de 35 s com taxa de disco 6 MB/s e busca base de 10 ms avançou até 34,7 s e aproximadamente 60,4 MB GX antes de o limite externo desta sessão interromper o processo. Não houve marcador `headless: done`; portanto, esse teste não conta como concluído.
 
-**Próximo diagnóstico:** correlacionar as transições da lista com chamadas OSLink/OSUnlink e testar a estabilidade do mesmo módulo por uma janela maior. Não alterar a semântica do loader até distinguir unlink real de leitura transitória.
+## Origem confirmada das notificações OSLink/OSUnlink
+
+Na revisão do código upstream fixado em `gc-recomp` (`f0478559373feaa08deac2a4a5f117d978b6cf21`), os HLEs estão definidos em `runtime/src/cpu.cpp`:
+
+- `hle_OSNotifyLink(gc_ctx*)` chama `modules_changed()`.
+- `hle_OSNotifyUnlink(gc_ctx*)` também chama `modules_changed()`.
+- `modules_changed()` executa o callback `module_sync`, quando registrado.
+- `backend/modules.cpp`, em `enable_module_translation()`, registra a função de sincronização por `gcrt::set_module_sync(sync)`.
+
+Assim, o rastro de mudanças da lista REL já observado está ligado ao caminho real de notificação do jogo; não é uma rotina independente que varre a lista em intervalos arbitrários. O que faltava era distinguir qual HLE originou cada chamada.
+
+O build 52 introduz o rastreamento opcional `GCRT_OSLINK_TRACE=1` em torno dos dois HLEs. Ele registra tipo de evento, timestamp monotônico, LR e registradores r3–r6 antes de executar o mesmo `modules_changed()`. A instrumentação é desativada por padrão e não altera a semântica do callback nem do loader.
+
+**Próximo diagnóstico:** correlacionar cada evento Link/Unlink com a lista REL e ampliar a janela de execução. Só depois decidir se há algum defeito no ciclo de vida dos módulos.
+
+
 
 ## Limites
 
