@@ -26,6 +26,26 @@ gcbe: module 2 at 8035cfa0: translated 1355 functions in 1.47 s
 
 O módulo ID 2 corresponde a `wlp1.rel`. Foi criado o cache dinâmico `GYWEE9.gcbe.modules/module-2-7b56bf1efc7ff897.gcbe` (2.333.104 bytes). Os módulos IDs 1 e 3 (`wlp0.rel` e `wlp2.rel`) ainda não foram observados durante esta sessão.
 
+
+### Módulos REL: lista real em runtime
+
+A build 51 acrescenta `GCRT_MODULE_TRACE=1`, que registra a lista `__OSModuleInfoList` sempre que ela muda, após os callbacks de link/unlink. No boot de 30 s, com RVZ e GCBE reais e temporização DI intermediária (6 MB/s, busca base 10 ms), foram registrados estes estados:
+
+```text
+gcbe: module-list changed: 1 linked module(s)
+gcbe: module id=2 info=8035cfa0 version=3 prolog=803a2a8c epilog=803a2adc unresolved=803a2b28 sections=6 key=7b56bf1efc7ff897
+gcbe: module-list changed: 0 linked module(s)
+gcbe: module-list changed: 1 linked module(s)
+gcbe: module id=2 info=8035cfa0 version=3 prolog=803a2a8c epilog=803a2adc unresolved=803a2b28 sections=6 key=7b56bf1efc7ff897
+```
+
+Portanto, `wlp1.rel` (ID 2) é ligado, removido da lista e ligado novamente no mesmo endereço com o mesmo código. O cache dinâmico é reutilizado; a segunda ligação não exige recompilar as 1.355 funções. Não apareceu nenhum ID 1 (`wlp0.rel`) ou ID 3 (`wlp2.rel`) durante esses 30 s.
+
+A auditoria do stream de imports encontrou três referências REL24 de `wlp1.rel` para a seção executável 1 de `wlp2.rel`, nos addends 120.012, 119.416 e 118.384. No snapshot de RAM, os três branches apontam para `0x803A2B28`, que corresponde ao campo `unresolved` do módulo 2; a primeira instrução nesse endereço é `blr`. Isso é compatível com o comportamento do SDK: quando o módulo importado ainda não está ligado, o chamador pode manter as chamadas no handler unresolved; quando o módulo de destino for ligado, o SDK aplica as relocações também nos módulos já carregados. Assim, a ausência de ID 3 nessa inicialização não prova erro no REL loader, mas ainda precisamos observar uma fase que efetivamente ligue `wlp2`.
+
+A tentativa de estender a execução instrumentada a 40 s foi encerrada pelo limite externo da ferramenta em aproximadamente 34,1 s de tempo do jogo, sem o marcador normal `headless: done`. Até o último registro, o contador GX continuava crescendo; esse resultado é timeout do teste, não evidência de travamento do jogo.
+
+
 ## DSP e áudio
 
 Mensagens do runtime:
@@ -62,9 +82,11 @@ Os valores padrão mantêm a fórmula original. O ajuste intermediário é apena
 
 ## Compilação instrumentada
 
-- GitHub Actions run 50: sucesso; workflow [Build R36S ARM64 toolchain](https://github.com/gabrz2/HMRecompilerStudio/actions/runs/48194875981).
-- Binário headless ARM64: SHA-256 `bc14f3a4ad7c0143831b25b0adcdb4ce214ed7bf71fa0129042319fe04a585e4`.
-- Testes comparativos executados sob QEMU user-mode por 30 s, com o RVZ GYWEE9 real e o blob GCBE real.
+- GitHub Actions run 50: sucesso; [diagnóstico de latência DI](https://github.com/gabrz2/HMRecompilerStudio/actions/runs/48194875981).
+- GitHub Actions run 51: sucesso; [rastreamento de módulos REL](https://github.com/gabrz2/HMRecompilerStudio/actions/runs/48196409530).
+- Build 50 headless ARM64: SHA-256 `bc14f3a4ad7c0143831b25b0adcdb4ce214ed7bf71fa0129042319fe04a585e4`.
+- Build 51 headless ARM64: SHA-256 `be67ca217d60389f43249abaf8a7c520749324390f452813ca6e77b613c4e551`.
+- Testes QEMU com RVZ GYWEE9 real e blob GCBE real; os testes de 30 s terminaram normalmente com exit code 0.
 
 ## Limites
 
