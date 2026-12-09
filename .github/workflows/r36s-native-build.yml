@@ -8,6 +8,7 @@ on:
       - "scripts/build-hmawl-frontend.sh"
       - "scripts/patch-gc-recomp-di.py"
       - "scripts/patch-gc-recomp-modules.py"
+      - "scripts/patch-gc-recomp-osnotify.py"
       - "scripts/pretranslate-hmawl.sh"
       - "scripts/validate-gcbe.py"
       - "scripts/run-hmawl-headless.sh"
@@ -83,6 +84,10 @@ jobs:
       - name: Add opt-in REL module list tracing
         run: |
           python3 scripts/patch-gc-recomp-modules.py "$RUNNER_TEMP/gc-recomp/backend/modules.cpp"
+
+      - name: Add opt-in OSNotify link/unlink tracing
+        run: |
+          python3 scripts/patch-gc-recomp-osnotify.py "$RUNNER_TEMP/gc-recomp/runtime/src/cpu.cpp"
 
       - name: Configure native frontend with Clang
         run: |
