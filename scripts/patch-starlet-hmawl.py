@@ -39,6 +39,25 @@ if test_src.count(old_test) != 1:
     raise SystemExit("texture_tests.cpp did not match the expected pinned source")
 test_src = test_src.replace(old_test, new_test)
 
+# Include the actual decoder result in a failing negative assertion. This keeps
+# the upstream helper intact in successful runs while identifying the exact
+# unsupported-state case when a future GX change regresses.
+old_error_helper = """void error(const TextureResult& result, TextureError expected) {
+    check(result.error == expected && !result.snapshot, "error must publish no snapshot");
+}"""
+new_error_helper = """void error(const TextureResult& result, TextureError expected) {
+    if (result.error != expected || result.snapshot) {
+        std::cerr << "GX expected error enum " << static_cast<int>(expected)
+                  << ", got " << static_cast<int>(result.error)
+                  << ", snapshot=" << static_cast<bool>(result.snapshot)
+                  << ", message=" << result.message << '\\n';
+        throw std::runtime_error("error assertion mismatch");
+    }
+}"""
+if test_src.count(old_error_helper) != 1:
+    raise SystemExit("texture_tests.cpp error helper changed unexpectedly")
+test_src = test_src.replace(old_error_helper, new_error_helper)
+
 tests.write_text(test_src)
 
 print("Applied HMAWL preloaded-texture compatibility patch and regression test.")
