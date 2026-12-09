@@ -116,6 +116,8 @@ No teste build 52 de 60 s, o registro mostrou explicitamente a sequência OSNoti
 
 O build 52 também completou uma sessão headless QEMU de 60 s com uma sequência temporizada de botões. O jogo manteve quatro fibers e continuou emitindo GX; o runtime terminou com `headless: done after 60.0 s`. Nessa janela, só o REL ID 2 apareceu; `wlp0.rel` (ID 1) e `wlp2.rel` (ID 3) ainda não foram observados.
 
+Uma segunda execução com entrada temporizada, desta vez por 120 s, também terminou normalmente (`headless: done after 120.0 s`), com quatro fibers, 254.558.368 bytes GX contabilizados e 5.026 draws no último retrace. Nenhum erro de tradução/relocação apareceu; a lista continuou alternando o mesmo REL ID 2. O runner aceita e injeta os botões no controle virtual, mas, por ser headless, ainda não permite confirmar visualmente qual tela ou opção foi selecionada.
+
 **Próximo diagnóstico:** continuar a navegação automatizada e identificar em que etapa de jogo os módulos ID 1 e 3 são carregados, sem modificar a semântica do loader.
 
 
