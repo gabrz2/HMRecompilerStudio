@@ -88,6 +88,19 @@ Os valores padrão mantêm a fórmula original. O ajuste intermediário é apena
 - Build 51 headless ARM64: SHA-256 `be67ca217d60389f43249abaf8a7c520749324390f452813ca6e77b613c4e551`.
 - Testes QEMU com RVZ GYWEE9 real e blob GCBE real; os testes de 30 s terminaram normalmente com exit code 0.
 
+
+## Build 51 — estabilidade do OSLink e entrada simulada
+
+O build 51 adiciona rastreamento opt-in da lista `__OSModuleInfoList`. Com a imagem GYWEE9 e o blob GCBE reais:
+
+- O módulo `wlp1.rel` aparece como ID 2 em `0x8035cfa0`, versão 3, seis seções, com chave de código `7b56bf1efc7ff897`.
+- A tradução dinâmica foi de 1.355 funções (1,86 s no teste com entrada simulada); o cache é reutilizado nas aparições seguintes.
+- Durante a janela de 20–29 s, o rastreamento registrou quatro transições da lista entre zero e um módulo. Quando reaparece, é sempre o mesmo ID/endereço/chave; não houve tradução nova. Ainda não sabemos se são unlink/relink reais do jogo ou estados transitórios da lista, portanto não devemos “corrigir” isso por filtragem sem observar as notificações OSLink/OSUnlink.
+- O teste com sequência de botões simulada terminou normalmente aos 30 s, com 25.645.952 bytes GX contabilizados e quatro fibers. Isso confirma que a entrada sintética chega ao runtime, mas não prova que a navegação de menus esteja correta.
+- Um teste de 35 s com taxa de disco 6 MB/s e busca base de 10 ms avançou até 34,7 s e aproximadamente 60,4 MB GX antes de o limite externo desta sessão interromper o processo. Não houve marcador `headless: done`; portanto, esse teste não conta como concluído.
+
+**Próximo diagnóstico:** correlacionar as transições da lista com chamadas OSLink/OSUnlink e testar a estabilidade do mesmo módulo por uma janela maior. Não alterar a semântica do loader até distinguir unlink real de leitura transitória.
+
 ## Limites
 
 - QEMU user-mode exercita o binário AArch64, mas não mede o desempenho real do RK3326.
