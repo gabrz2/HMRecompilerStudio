@@ -6,6 +6,7 @@ on:
     paths:
       - "native-port/**"
       - "scripts/build-hmawl-frontend.sh"
+      - "scripts/patch-gc-recomp-di.py"
       - "scripts/pretranslate-hmawl.sh"
       - "scripts/validate-gcbe.py"
       - "scripts/run-hmawl-headless.sh"
@@ -73,6 +74,10 @@ jobs:
           assert '"hle_OSSaveContext"' in source and '"hle_OSLoadContext"' in source
           print("Patched runtime import table: OSSaveContext/OSLoadContext")
           PY
+
+      - name: Add opt-in DI timing instrumentation
+        run: |
+          python3 scripts/patch-gc-recomp-di.py "$RUNNER_TEMP/gc-recomp/runtime/src/di.cpp"
 
       - name: Configure native frontend with Clang
         run: |
