@@ -112,7 +112,11 @@ Assim, o rastro de mudanças da lista REL já observado está ligado ao caminho 
 
 O build 52 introduz o rastreamento opcional `GCRT_OSLINK_TRACE=1` em torno dos dois HLEs. Ele registra tipo de evento, timestamp monotônico, LR e registradores r3–r6 antes de executar o mesmo `modules_changed()`. A instrumentação é desativada por padrão e não altera a semântica do callback nem do loader.
 
-**Próximo diagnóstico:** correlacionar cada evento Link/Unlink com a lista REL e ampliar a janela de execução. Só depois decidir se há algum defeito no ciclo de vida dos módulos.
+No teste build 52 de 60 s, o registro mostrou explicitamente a sequência OSNotifyLink → OSNotifyUnlink → OSNotifyLink para o mesmo ID 2 e o mesmo endereço `0x8035cfa0`. O primeiro unlink ocorre aos 19,0 s de jogo; os pares seguintes aparecem em torno de 20, 21, 24, 26, 38, 42, 54 e 58 s (valores aproximados do relógio do runtime). O LR de cada chamada aponta para os pontos de retorno dos caminhos OSLink e OSUnlink do DOL. Isso confirma que as mudanças não eram falsos positivos do monitor: o próprio fluxo de carregamento do jogo está notificando os dois eventos.
+
+O build 52 também completou uma sessão headless QEMU de 60 s com uma sequência temporizada de botões. O jogo manteve quatro fibers e continuou emitindo GX; o runtime terminou com `headless: done after 60.0 s`. Nessa janela, só o REL ID 2 apareceu; `wlp0.rel` (ID 1) e `wlp2.rel` (ID 3) ainda não foram observados.
+
+**Próximo diagnóstico:** continuar a navegação automatizada e identificar em que etapa de jogo os módulos ID 1 e 3 são carregados, sem modificar a semântica do loader.
 
 
 
