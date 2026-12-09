@@ -41,18 +41,30 @@ O WAV de saída foi estéreo PCM 16-bit, 32 kHz, com 893.760 frames (27,93 s arm
 
 ## Diagnóstico de carregamento e latência do disco
 
-Foram comparadas execuções de 30 segundos, sem entrada de controle, com o mesmo RVZ, GCBE e binário ARM64:
+A compilação ARM64 build 50 acrescenta instrumentação opt-in ao DI, mantendo os valores padrão do runtime anterior. O executável instrumentado foi testado com a mesma imagem RVZ GYWEE9 e o mesmo blob GCBE.
 
-| Configuração | Observação |
-|---|---|
-| Temporização padrão do DI | O fluxo GX cresce até aproximadamente 19 s, fica quase estático durante alguns segundos e volta a crescer por volta de 26 s. A execução termina normalmente aos 30 s. |
-| `GCRT_FAST_DISC=1` | O fluxo GX continua crescendo ao longo do intervalo; não aparece a pausa longa observada na configuração padrão. |
+| Teste | Taxa de leitura | Busca curta/longa | GX contabilizado no último retrace |
+|---|---:|---:|---:|
+| Build 50, padrão | 3 MB/s | 60/120 ms | 12.470.336 bytes aos 29,1 s |
+| Build 50, ajuste intermediário | 6 MB/s | 10/20 ms | 29.156.672 bytes aos 29,0 s |
+| Build 49, `GCRT_FAST_DISC=1` | sem latência realista; mínimo 50 µs por leitura | — | 41.589.984 bytes aos 30,1 s |
 
-O código de `runtime/src/di.cpp` modela leituras a cerca de 3 MB/s e acrescenta 60 ou 120 ms quando há busca no disco. Com `GCRT_VERBOSE=3`, a janela aproximada de 19–26 s apresentou 3.467.904 bytes em 323 comandos DI, com 58 mudanças de posição que acionam o custo de busca. Aplicando a fórmula do próprio runtime aos comandos registrados, a latência modelada nessa janela soma aproximadamente 5,53 s — compatível com a pausa observada.
+No teste padrão instrumentado, foram registrados 382 comandos DI, totalizando 12.393.056 bytes. O runtime identificou 82 buscas (55 curtas e 27 longas), somando 6,54 s de custo de busca modelado; a transferência somou 4,13 s. No ajuste de 6 MB/s e 10 ms, os mesmos 382 comandos e bytes resultaram em 1,09 s de busca e 2,06 s de transferência modeladas.
 
-No mesmo teste de 30 s, o fluxo GX contabilizado foi de aproximadamente 13,9 MB com temporização padrão e 41,6 MB com `GCRT_FAST_DISC=1`. Isso confirma que a pausa está relacionada ao modelo de latência de leitura/busca do DI, e não a um congelamento definitivo do processo.
+Esses valores são a soma dos atrasos programados em comandos assíncronos, não tempo de espera sequencial observado. Os logs situam uma concentração de leituras e buscas no trecho em que a emissão de GX desacelera; reduzir a latência deixa o jogo processar mais comandos gráficos dentro do mesmo intervalo. Isso é consistente com uma fase de carregamento/leitura, não com encerramento ou falha do tradutor.
 
-**Importante:** `GCRT_FAST_DISC=1` foi usado apenas como experimento diagnóstico. O comentário no próprio runtime alerta que alguns jogos reutilizam buffers assumindo o tempo de leitura; não devemos habilitá-lo por padrão sem validar integridade dos dados, sequência de carregamento, áudio e salvamento.
+A instrumentação adiciona três variáveis opcionais ao runtime:
+- `GCRT_DISC_MBPS`: taxa decimal em MB/s; padrão 3.
+- `GCRT_DISC_SEEK_MS`: busca base em ms; padrão 60 ms, dobrada para deslocamentos acima de 64 MiB.
+- `GCRT_DI_TRACE=1`: registra timestamp, offset, tamanho e custo calculado de cada leitura.
+
+Os valores padrão mantêm a fórmula original. O ajuste intermediário é apenas comparativo e **não foi definido como padrão**. `GCRT_FAST_DISC=1` continua reservado a testes: o próprio runtime alerta que alguns jogos reutilizam buffers assumindo o tempo da leitura, então não devemos eliminar a latência sem validar dados, sincronização, áudio e salvamento.
+
+## Compilação instrumentada
+
+- GitHub Actions run 50: sucesso; workflow [Build R36S ARM64 toolchain](https://github.com/gabrz2/HMRecompilerStudio/actions/runs/48194875981).
+- Binário headless ARM64: SHA-256 `bc14f3a4ad7c0143831b25b0adcdb4ce214ed7bf71fa0129042319fe04a585e4`.
+- Testes comparativos executados sob QEMU user-mode por 30 s, com o RVZ GYWEE9 real e o blob GCBE real.
 
 ## Limites
 
