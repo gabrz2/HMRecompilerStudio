@@ -22,6 +22,10 @@ if src.count(old) != 1:
 source.write_text(src.replace(old, new))
 
 test_src = tests.read_text()
+legacy = "    t.setup(1,1,1);t.bp(0x8c,1u<<21);error(t.capture(),TextureError::unsupported_state);"
+if test_src.count(legacy) != 1:
+    raise SystemExit("legacy IMAGE1 preload rejection test changed unexpectedly")
+test_src = test_src.replace(legacy, "")
 marker = "void failures_and_ownership() {"
 preloaded_tests = r"""
 void preloaded_textures() {
