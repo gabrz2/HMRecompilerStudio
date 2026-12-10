@@ -33,7 +33,7 @@ preloaded_tests = r"""
 void preloaded_textures() {
     // Reproduce map 0 from the failing R36S draw in r36s-debug.log:
     // CI14X2, 1008x8, IMAGE1=0x200c00, IMAGE3=0x080706, MODE0=0x190.
-    // The software renderer reads the original tiled IMAGE3 backing bytes.
+    // libogc's GX_InitTexPreloadRegion sets IMAGE1 bit 21 (0x200000).\n    // The software renderer reads the original tiled IMAGE3 backing bytes.
     Test t;
     t.memory.image_token = 0x080706u << 5;
     constexpr std::size_t image_bytes = 1008u * 8u * 2u;
@@ -59,7 +59,7 @@ void preloaded_textures() {
     check(result.snapshot->source_bytes_read() == image_bytes,
           "preloaded CI14X2 captures the complete tiled source image");
 
-    // Bit 21 is the preloaded IMAGE1 flag only. IMAGE2 bit 21 and IMAGE1
+    // libogc's GX_InitTexPreloadRegion sets IMAGE1 bit 21 (0x200000).\n    // IMAGE2 bit 21 and IMAGE1
     // bits 22-23 remain reserved and must still be rejected.
     Test reserved;
     reserved.memory.image.assign(32, 1);
