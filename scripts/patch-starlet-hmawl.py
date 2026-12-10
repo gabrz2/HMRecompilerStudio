@@ -305,6 +305,41 @@ new_fast = """                if (s.matrix >= 1 && s.matrix <= 3)
 fast_src = fast_src[:fast_start] + new_fast + fast_src[fast_end:]
 fast_source.write_text(fast_src)
 
+direct_source = root / "src/gx/direct.cpp"
+direct_src = direct_source.read_text()
+old_direct_validation = """        const auto& s = p->indirect.stages[i];
+        if (s.matrix > 3 || s.lookup > 3 || s.bias > 7 || s.wrap_s > 6 || s.wrap_t > 6 ||
+            (s.matrix && !(p->indirect.lookup_mask & (1u << s.lookup))))
+            return fail(DrawError::unsupported_state, "invalid captured indirect stage");"""
+new_direct_validation = """        const auto& s = p->indirect.stages[i];
+        const bool static_matrix = s.matrix <= 3;
+        const bool dynamic_s = s.matrix >= 5 && s.matrix <= 7;
+        const bool dynamic_t = s.matrix >= 9 && s.matrix <= 11;
+        if (!(static_matrix || dynamic_s || dynamic_t) || s.lookup > 3 || s.bias > 7 ||
+            s.wrap_s > 6 || s.wrap_t > 6 ||
+            (s.matrix && !(p->indirect.lookup_mask & (1u << s.lookup))))
+            return fail(DrawError::unsupported_state, "invalid captured indirect stage");"""
+if direct_src.count(old_direct_validation) != 1:
+    raise SystemExit("direct.cpp indirect stage validation changed unexpectedly")
+direct_src = direct_src.replace(old_direct_validation, new_direct_validation)
+direct_source.write_text(direct_src)
+
+old_draw_validation = """        const auto& indirect = packet.indirect->stages[i];
+        if (indirect.matrix > 3 || indirect.lookup > 3 || indirect.bias > 7 ||
+            (indirect.matrix && !(packet.indirect->lookup_mask & (1u << indirect.lookup))))
+            return reject("invalid captured indirect stage");"""
+new_draw_validation = """        const auto& indirect = packet.indirect->stages[i];
+        const bool static_matrix = indirect.matrix <= 3;
+        const bool dynamic_s = indirect.matrix >= 5 && indirect.matrix <= 7;
+        const bool dynamic_t = indirect.matrix >= 9 && indirect.matrix <= 11;
+        if (!(static_matrix || dynamic_s || dynamic_t) || indirect.lookup > 3 || indirect.bias > 7 ||
+            (indirect.matrix && !(packet.indirect->lookup_mask & (1u << indirect.lookup))))
+            return reject("invalid captured indirect stage");"""
+if draw_src.count(old_draw_validation) != 1:
+    raise SystemExit("draw.cpp indirect stage validation changed unexpectedly")
+draw_src = draw_src.replace(old_draw_validation, new_draw_validation)
+draw_source.write_text(draw_src)
+
 test_src = draw_tests.read_text()
 test_marker = "void direct_parity_cases() {"
 dynamic_tests = r"""
