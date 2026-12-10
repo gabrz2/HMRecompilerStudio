@@ -54,6 +54,14 @@ new_error_helper = """void error(const TextureResult& result, TextureError expec
                   << ", got " << static_cast<int>(result.error)
                   << ", snapshot=" << static_cast<bool>(result.snapshot)
                   << ", message=" << result.message << '\\n';
+        if (result.snapshot) {
+            const auto& d = result.snapshot->descriptor();
+            std::cerr << " texture format=" << static_cast<unsigned>(d.format)
+                      << " palette offset=" << d.palette_offset
+                      << " map=" << static_cast<unsigned>(d.map)
+                      << " IMAGE0=0x" << std::hex << d.bp_words[2]
+                      << " TLUT=0x" << d.bp_words[6] << std::dec << '\n';
+        }
         throw std::runtime_error("error assertion mismatch");
     }
 }"""
