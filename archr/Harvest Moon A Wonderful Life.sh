@@ -68,7 +68,21 @@ mkdir -p "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
 $GPTOKEYB "hmawl_port" &
 # The native frontend creates a fullscreen Wayland window with app_id hmawl_port.
 pm_platform_helper "$GAMEDIR/hmawl_port"
-"$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
-status=$?
+# Diagnostic capture is opt-in: create ENABLE_DIAGNOSTICS in this folder for one test run.
+# Tracing DI + REL link events helps correlate simultaneous audio/video stalls without
+# changing normal performance or forcing experimental disc timing values.
+if [ -f "$GAMEDIR/ENABLE_DIAGNOSTICS" ]; then
+    export GCRT_DI_TRACE=1
+    export GCRT_MODULE_TRACE=1
+    export GCRT_OSLINK_TRACE=1
+    export GCRT_VERBOSE=1
+    echo "HMAWL diagnostics enabled; log: $GAMEDIR/r36s-runtime.log"
+    set -o pipefail
+    "$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE" 2>&1 | tee "$GAMEDIR/r36s-runtime.log"
+    status=${PIPESTATUS[0]}
+else
+    "$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
+    status=$?
+fi
 pm_finish
 exit "$status"
