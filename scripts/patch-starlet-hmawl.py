@@ -150,4 +150,201 @@ renderer_src = renderer_src.replace(
 )
 renderer_tests.write_text(renderer_src)
 
-print("Applied HMAWL preloaded CI14X2 capture and GLES upload regression tests.")
+
+
+# The console also defines six dynamic indirect matrices (GX_ITM_S0..S2 and
+# GX_ITM_T0..T2). They scale the stage's regular S/T coordinate by one component
+# of the indirect sample. Keep the existing static-matrix path and add both
+# dynamic families to the two GLES shader generators.
+indirect_header = root / "include/starlet/gx/indirect.hpp"
+indirect_source = root / "src/gx/indirect.cpp"
+draw_source = root / "src/gx/draw.cpp"
+fast_source = root / "src/gx/fast_shader.cpp"
+draw_tests = root / "tests/gx/draw_tests.cpp"
+
+header_src = indirect_header.read_text()
+old_matrix_comment = "std::uint8_t lookup = 0, matrix = 0, bias = 0; // matrix 0: no offset; 1..3: static matrix."
+new_matrix_comment = "std::uint8_t lookup = 0, matrix = 0, bias = 0; // 0: off; 1..3: static; 5..7: dynamic S; 9..11: dynamic T."
+if header_src.count(old_matrix_comment) != 1:
+    raise SystemExit("IndirectStage matrix comment changed unexpectedly")
+header_src = header_src.replace(old_matrix_comment, new_matrix_comment)
+old_docs = """// Static matrices and 8-, 5-, 4- or 3-bit offsets with optional wrapping and LOD from the unmodified
+// coordinate; no feedback, bump alpha or dynamic matrices.
+// Stages that only wrap (matrix off, or a disabled lookup) keep matrix 0 with their wrap modes."""
+new_docs = """// Static and dynamic S/T matrices; 8-, 5-, 4- or 3-bit offsets, optional wrapping,
+// and LOD from the unmodified coordinate. Feedback and bump alpha remain unsupported.
+// Stages that only wrap (matrix off, or a disabled lookup) keep matrix 0 with their wrap modes."""
+if header_src.count(old_docs) != 1:
+    raise SystemExit("IndirectCapture documentation changed unexpectedly")
+header_src = header_src.replace(old_docs, new_docs)
+old_decl = """std::string indirect_bias_glsl(const IndirectStage&);
+const char* indirect_offset_glsl();"""
+new_decl = """std::string indirect_bias_glsl(const IndirectStage&);
+const char* indirect_offset_glsl();
+// Emits one stage's dynamic S/T offset using its S17.7 base coordinate and matrix exponent.
+std::string indirect_dynamic_offset_glsl(const IndirectStage&, const std::string& base,
+                                         const std::string& sample, unsigned suffix,
+                                         const std::string& offset_name);"""
+if header_src.count(old_decl) != 1:
+    raise SystemExit("indirect GLSL declaration point changed unexpectedly")
+header_src = header_src.replace(old_decl, new_decl)
+indirect_header.write_text(header_src)
+
+indirect_src = indirect_source.read_text()
+old_guard = """        if ((word & ~0xffe7fu) || matrix > 3 || wrap_s == 7 || wrap_t == 7)
+            return fail("indirect mapping requires static matrices without feedback or bump alpha");"""
+new_guard = """        const bool static_matrix = matrix <= 3;
+        const bool dynamic_s = matrix >= 5 && matrix <= 7;
+        const bool dynamic_t = matrix >= 9 && matrix <= 11;
+        if ((word & ~0xffe7fu) || !(static_matrix || dynamic_s || dynamic_t) || wrap_s == 7 || wrap_t == 7)
+            return fail("indirect mapping requires a supported static/dynamic matrix without feedback or bump alpha");"""
+if indirect_src.count(old_guard) != 1:
+    raise SystemExit("indirect matrix validation changed unexpectedly")
+indirect_src = indirect_src.replace(old_guard, new_guard)
+
+old_glsl = r"""const char* indirect_offset_glsl() {
+    return R"(
+int gxIndirectRow(ivec3 value, ivec4 row) {
+    int fixedValue = (row.x*value.x + row.y*value.y + row.z*value.z) >> 3;
+    uint scaled = row.w < 0 ? uint(fixedValue >> (-row.w)) :
+        (row.w < 24 ? uint(fixedValue) << row.w : 0u);
+    return int(scaled & 0x7fffffu) - int(scaled & 0x800000u);
+}
+ivec2 gxIndirectOffset(ivec4 sampleValue, ivec4 rowS, ivec4 rowT, ivec3 bias) {
+    ivec3 value = sampleValue.abg - bias;
+    return ivec2(gxIndirectRow(value,rowS), gxIndirectRow(value,rowT));
+}
+)";
+}"""
+new_glsl = r"""const char* indirect_offset_glsl() {
+    return R"(
+int gxIndirectRow(ivec3 value, ivec4 row) {
+    int fixedValue = (row.x*value.x + row.y*value.y + row.z*value.z) >> 3;
+    uint scaled = row.w < 0 ? uint(fixedValue >> (-row.w)) :
+        (row.w < 24 ? uint(fixedValue) << row.w : 0u);
+    return int(scaled & 0x7fffffu) - int(scaled & 0x800000u);
+}
+ivec3 gxIndirectValue(ivec4 sampleValue, ivec3 bias) {
+    return sampleValue.abg - bias;
+}
+int gxIndirectDynamicRow(int coordinate, int component, int exponent) {
+    // Split before multiplying so even a full signed 24-bit S17.7 coordinate
+    // cannot overflow 32-bit arithmetic: floor((coordinate*component)/256).
+    int high = coordinate >> 8;
+    int low = coordinate & 255;
+    int fixedValue = high*component + ((low*component) >> 8);
+    uint scaled = exponent < 0 ? uint(fixedValue >> (-exponent)) :
+        (exponent < 24 ? uint(fixedValue) << exponent : 0u);
+    return int(scaled & 0x7fffffu) - int(scaled & 0x800000u);
+}
+ivec2 gxIndirectDynamicOffset(ivec2 base, int component, int exponent) {
+    return ivec2(gxIndirectDynamicRow(base.x,component,exponent),
+                 gxIndirectDynamicRow(base.y,component,exponent));
+}
+ivec2 gxIndirectOffset(ivec4 sampleValue, ivec4 rowS, ivec4 rowT, ivec3 bias) {
+    ivec3 value = gxIndirectValue(sampleValue,bias);
+    return ivec2(gxIndirectRow(value,rowS), gxIndirectRow(value,rowT));
+}
+)";
+}
+std::string indirect_dynamic_offset_glsl(const IndirectStage& stage, const std::string& base,
+                                         const std::string& sample, unsigned suffix,
+                                         const std::string& offset_name) {
+    const bool dynamic_s = stage.matrix >= 5 && stage.matrix <= 7;
+    const bool dynamic_t = stage.matrix >= 9 && stage.matrix <= 11;
+    if (!dynamic_s && !dynamic_t) throw std::invalid_argument("not a dynamic GX indirect matrix");
+    const unsigned matrix = dynamic_s ? stage.matrix - 5 : stage.matrix - 9;
+    const std::string value_name = "indirectValue" + std::to_string(suffix);
+    return "ivec3 " + value_name + "=gxIndirectValue(" + sample + "," + indirect_bias_glsl(stage) + ");\n" +
+           "ivec2 " + offset_name + "=gxIndirectDynamicOffset(" + base + "," + value_name +
+           (dynamic_s ? ".x," : ".y,") + "uGxIndirectRows[" + std::to_string(matrix * 2) + "].w);\n";
+}"""
+if indirect_src.count(old_glsl) != 1:
+    raise SystemExit("indirect GLSL helper changed unexpectedly")
+indirect_src = indirect_src.replace(old_glsl, new_glsl)
+indirect_source.write_text(indirect_src)
+
+draw_src = draw_source.read_text()
+old_draw = """            if (stage_indirect.matrix)
+                fragment << "    ivec2 offset" << i << "=gxIndirectOffset("
+                    << indirect_sample_glsl(stage_indirect, "indirectSample" + std::to_string(unsigned(stage_indirect.lookup)))
+                    << ",uGxIndirectRows[" << (stage_indirect.matrix-1)*2 << "],uGxIndirectRows["
+                    << (stage_indirect.matrix-1)*2+1 << "]," << indirect_bias_glsl(stage_indirect) << ");\\\\n";
+            else fragment << "    ivec2 offset" << i << "=ivec2(0);\\\\n";"""
+new_draw = """            if (stage_indirect.matrix >= 1 && stage_indirect.matrix <= 3)
+                fragment << "    ivec2 offset" << i << "=gxIndirectOffset("
+                    << indirect_sample_glsl(stage_indirect, "indirectSample" + std::to_string(unsigned(stage_indirect.lookup)))
+                    << ",uGxIndirectRows[" << (stage_indirect.matrix-1)*2 << "],uGxIndirectRows["
+                    << (stage_indirect.matrix-1)*2+1 << "]," << indirect_bias_glsl(stage_indirect) << ");\\\\n";
+            else if (stage_indirect.matrix)
+                fragment << "    " << indirect_dynamic_offset_glsl(stage_indirect, "base" + std::to_string(i),
+                    indirect_sample_glsl(stage_indirect, "indirectSample" + std::to_string(unsigned(stage_indirect.lookup))),
+                    i, "offset" + std::to_string(i));
+            else fragment << "    ivec2 offset" << i << "=ivec2(0);\\\\n";"""
+if draw_src.count(old_draw) != 1:
+    raise SystemExit("draw.cpp static indirect GLSL block changed unexpectedly")
+draw_src = draw_src.replace(old_draw, new_draw)
+draw_source.write_text(draw_src)
+
+fast_src = fast_source.read_text()
+old_fast = """                if (s.matrix)
+                    f << "        ivec2 offset=gxIndirectOffset(" << indirect_sample_glsl(s, "indirectSample" + std::to_string(unsigned(s.lookup)))
+                      << ",uGxIndirectRows[" << (s.matrix - 1) * 2 << "],uGxIndirectRows[" << (s.matrix - 1) * 2 + 1 << "],"
+                      << indirect_bias_glsl(s) << ");\\\\n";
+                else f << "        ivec2 offset=ivec2(0);\\\\n";"""
+new_fast = """                if (s.matrix >= 1 && s.matrix <= 3)
+                    f << "        ivec2 offset=gxIndirectOffset(" << indirect_sample_glsl(s, "indirectSample" + std::to_string(unsigned(s.lookup)))
+                      << ",uGxIndirectRows[" << (s.matrix - 1) * 2 << "],uGxIndirectRows[" << (s.matrix - 1) * 2 + 1 << "],"
+                      << indirect_bias_glsl(s) << ");\\\\n";
+                else if (s.matrix)
+                    f << "        " << indirect_dynamic_offset_glsl(s, "base",
+                        indirect_sample_glsl(s, "indirectSample" + std::to_string(unsigned(s.lookup))), i, "offset");
+                else f << "        ivec2 offset=ivec2(0);\\\\n";"""
+if fast_src.count(old_fast) != 1:
+    raise SystemExit("fast_shader.cpp static indirect GLSL block changed unexpectedly")
+fast_src = fast_src.replace(old_fast, new_fast)
+fast_source.write_text(fast_src)
+
+test_src = draw_tests.read_text()
+test_marker = "void direct_parity_cases() {"
+dynamic_tests = r"""
+void dynamic_indirect_matrices() {
+    for (unsigned selector : {5u,6u,7u,9u,10u,11u}) {
+        Fixture f;
+        f.bp(0,0x10012); f.bp(0x10,selector << 9); f.bp(0x27,1);
+        f.bp(6,0xc00200); f.bp(7,0xd00000); f.bp(8,0);
+        f.bp(0x81,0); f.bp(0x85,0); f.bp(0x89,0x100c07); f.bp(0x95,0x8000>>5);
+        const auto captured = f.capture();
+        const auto& draw = packet(captured);
+        check(draw.indirect->lookup_mask == 1 && draw.indirect->stages[0].matrix == selector,
+              "dynamic indirect S/T selector is captured without being mistaken for a static matrix");
+        const auto& gpu = pipeline(plan_gles_draw(draw));
+        const unsigned scale = selector <= 7 ? selector - 5 : selector - 9;
+        const char* component = selector <= 7 ? ".x," : ".y,";
+        const auto dynamic = std::string("gxIndirectDynamicOffset(base0,indirectValue0") + component +
+                             "uGxIndirectRows[" + std::to_string(scale * 2) + "].w)";
+        check(gpu.fragment.find(dynamic) != std::string::npos,
+              "generic GLES shader uses the correct dynamic S/T component and exponent slot");
+        const auto command = f.command();
+        const auto fast = plan_direct_program(f.decoder.state(), command.layout, FramebufferFetch::none,
+                                              DirectShading::fast, false);
+        check(bool(fast), fast.status.message.c_str());
+        const auto fast_expr = std::string("gxIndirectDynamicOffset(base,indirectValue0") + component +
+                               "uGxIndirectRows[" + std::to_string(scale * 2) + "].w)";
+        check(fast.program->fragment.find(fast_expr) != std::string::npos,
+              "fast GLES shader uses the correct dynamic S/T component and exponent slot");
+        direct_parity(f, FramebufferFetch::none, "dynamic indirect matrix parity");
+    }
+}
+"""
+if test_src.count(test_marker) != 1:
+    raise SystemExit("draw_tests.cpp dynamic matrix insertion point changed unexpectedly")
+test_src = test_src.replace(test_marker, dynamic_tests + "\\\\n" + test_marker)
+main_old = "direct_parity_cases();"
+if test_src.count(main_old) != 1:
+    raise SystemExit("draw_tests.cpp main call changed unexpectedly")
+test_src = test_src.replace(main_old, "dynamic_indirect_matrices(); direct_parity_cases();")
+draw_tests.write_text(test_src)
+
+print("Applied HMAWL preloaded CI14X2 and dynamic indirect S/T compatibility tests.")
+
