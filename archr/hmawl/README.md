@@ -50,13 +50,13 @@ This writes `archr-diagnostic.txt` without including the game image.
 
 ### Runtime trace for simultaneous audio/video stalls
 
-For one diagnostic run, create an empty file named `ENABLE_DIAGNOSTICS` inside `/roms/ports/hmawl/` (the same folder as `hmawl_port`). Launch the game normally from Ports and reproduce the area where audio and video stall. The launcher then enables only the existing DI and REL event trace flags and writes combined stdout/stderr to:
+For one diagnostic run, create an empty file named `ENABLE_DIAGNOSTICS` inside `/roms/ports/hmawl/` (the same folder as `hmawl_port`). Launch the game normally from Ports and reproduce the area where audio and video stall. The launcher then enables DI timing, REL link/module tracing and host audio-queue timing, and writes combined stdout/stderr to:
 
 ```
 /roms/ports/hmawl/r36s-runtime.log
 ```
 
-After the test, remove `ENABLE_DIAGNOSTICS` to return to normal logging and avoid trace overhead. Also run `bash scripts/check-archr.sh`. Send `r36s-runtime.log` and `archr-diagnostic.txt`; do not send the RVZ, DOL, REL files or saves. The trace does not change disc speed, disable waits, or claim to fix the slowdown—it records timing and module events so the next change can target the measured bottleneck.
+After the test, remove `ENABLE_DIAGNOSTICS` to return to normal logging and avoid trace overhead. Also run `bash scripts/check-archr.sh`. Send `r36s-runtime.log` and `archr-diagnostic.txt`; do not send the RVZ, DOL, REL files or saves. The audio trace reports average and maximum time spent submitting 30 audio blocks to the host queue; DI lines report simulated seek/transfer time and module lines report REL list changes. The trace does not change disc speed, disable waits, or claim to fix the slowdown—it helps separate guest-side scheduling, disc waits and host audio submission.
 
 ## Included and excluded files
 
