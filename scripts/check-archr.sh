@@ -50,7 +50,7 @@ OUT="$ROOT/archr-diagnostic.txt"
   done
   echo
   echo "[GAME FILES]"
-  for f in main.dol HarvestMoon.rvz symbols.txt SHADER_CACHE/GYWEE9.gcbe gcdiscover.log gcbe.log headless.log; do
+  for f in main.dol HarvestMoon.rvz symbols.txt SHADER_CACHE/GYWEE9.gcbe gcdiscover.log gcbe.log headless.log ENABLE_DIAGNOSTICS r36s-runtime.log; do
     [ -f "$ROOT/$f" ] && ls -lh "$ROOT/$f" || echo "$f: ausente"
   done
 } > "$OUT" 2>&1
