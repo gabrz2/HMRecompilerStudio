@@ -117,8 +117,9 @@ jobs:
       - name: Build launcher, discovery, translator and headless runtime
         run: |
           cmake --build build-r36s --parallel 3 --target hmawl_port gcdiscover gcbe gc-headless-gcbe
-          cmake --build build-r36s --parallel 3 --target starlet_gx_texture_tests starlet_gx_gles_renderer_tests
+          cmake --build build-r36s --parallel 3 --target starlet_gx_texture_tests starlet_gx_draw_tests starlet_gx_gles_renderer_tests
           ./build-r36s/starlet/tests/gx/starlet_gx_texture_tests
+          ./build-r36s/starlet/tests/gx/starlet_gx_draw_tests
           ./build-r36s/starlet/tests/gx/starlet_gx_gles_renderer_tests
 
       - name: Smoke test gcdiscover and gcbe with a synthetic DOL
