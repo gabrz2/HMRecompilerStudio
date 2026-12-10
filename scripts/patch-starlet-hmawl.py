@@ -30,14 +30,14 @@ marker = "void failures_and_ownership() {"
 preloaded_tests = r"""
 void preloaded_textures() {
     // Reproduce map 0 from the failing R36S draw in r36s-debug.log:
-    // CI14X2, 496x648, IMAGE1=0x200c00, IMAGE3=0x080706, MODE0=0x190.
+    // CI14X2, 1008x8, IMAGE1=0x200c00, IMAGE3=0x080706, MODE0=0x190.
     // The software renderer reads the original tiled IMAGE3 backing bytes.
     Test t;
     t.memory.image_token = 0x080706u << 5;
-    constexpr std::size_t image_bytes = 496u * 648u * 2u;
+    constexpr std::size_t image_bytes = 1008u * 8u * 2u;
     // Max CI14X2 index exercises the complete 16,384-entry IA8 TLUT range.
     t.memory.image.assign(image_bytes, 0xff);
-    t.setup(10, 496, 648, 0, 0x190, 0);
+    t.setup(10, 1008, 8, 0, 0x190, 0);
     t.memory.tlut.assign(32768, 0x99);
     t.palette(0, 0, 1024);
     t.bp(0x8c, 0x200c00);
@@ -45,8 +45,8 @@ void preloaded_textures() {
     const auto result = t.capture();
     ok(result);
     check(result.snapshot->descriptor().format == TextureFormat::ci14x2 &&
-          result.snapshot->descriptor().width == 496 &&
-          result.snapshot->descriptor().height == 648 &&
+          result.snapshot->descriptor().width == 1008 &&
+          result.snapshot->descriptor().height == 8 &&
           result.snapshot->descriptor().bp_words[3] == 0x200c00 &&
           result.snapshot->descriptor().bp_words[5] == 0x080706 &&
           result.snapshot->descriptor().address == (0x080706u << 5),
