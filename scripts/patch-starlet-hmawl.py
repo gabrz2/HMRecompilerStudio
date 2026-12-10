@@ -46,8 +46,11 @@ void preloaded_textures() {
     ok(result);
     check(result.snapshot->descriptor().format == TextureFormat::ci14x2 &&
           result.snapshot->descriptor().width == 496 &&
-          result.snapshot->descriptor().height == 648,
-          "preloaded CI14X2 descriptor matches the R36S draw");
+          result.snapshot->descriptor().height == 648 &&
+          result.snapshot->descriptor().bp_words[3] == 0x200c00 &&
+          result.snapshot->descriptor().bp_words[5] == 0x080706 &&
+          result.snapshot->descriptor().address == (0x080706u << 5),
+          "preloaded CI14X2 descriptor matches the R36S draw registers");
     pixel(*result.snapshot, 0, 0, {0x99, 0x99, 0x99, 0x99});
     check(t.memory.calls == calls_before_capture + 1 && t.memory.last_size == image_bytes,
           "preloaded CI14X2 decodes the original IMAGE3 backing bytes");
