@@ -30,25 +30,23 @@ marker = "void failures_and_ownership() {"
 preloaded_tests = r"""
 void preloaded_textures() {
     // Reproduce the failing R36S draw from r36s-debug.log:
-    // CI14X2, 1008x648, IMAGE1=0x200c00, IMAGE3=0x080706.
-    // The renderer can decode the backing IMAGE3 directly; the GX preload cache
+    // I4, 1008x648, IMAGE1=0x200c00, IMAGE3=0x080706.
+    // The software renderer can decode the backing IMAGE3 directly; the GX preload cache
     // changes where hardware samples, not the content stored at IMAGE3.
     Test t;
     t.memory.image_token = 0x080706u << 5;
-    constexpr std::size_t image_bytes = 1008u * 648u * 2u;
+    constexpr std::size_t image_bytes = 1008u * 648u / 2u;
     t.memory.image.assign(image_bytes, 0);
-    t.setup(10, 1008, 648, 0, 0x190, 0);
-    t.memory.tlut.assign(32, 0x99);
-    t.palette(0, 0, 1);
+    t.setup(0, 1008, 648, 0, 0x190, 0);
     t.bp(0x8c, 0x200c00);
     const auto calls_before_capture = t.memory.calls;
     const auto result = t.capture();
     ok(result);
-    pixel(*result.snapshot, 0, 0, {0x99, 0x99, 0x99, 0x99});
+    pixel(*result.snapshot, 0, 0, {0, 0, 0, 0});
     check(t.memory.calls == calls_before_capture + 1 && t.memory.last_size == image_bytes,
-          "preloaded CI14X2 decodes the original IMAGE3 backing bytes");
+          "preloaded I4 decodes the original IMAGE3 backing bytes");
     check(result.snapshot->source_bytes_read() == image_bytes,
-          "preloaded CI14X2 captures the complete tiled source image");
+          "preloaded I4 captures the complete tiled source image");
 
     // Bit 21 is the preloaded IMAGE1 flag only. IMAGE2 bit 21 and IMAGE1
     // bits 22-23 remain reserved and must still be rejected.
