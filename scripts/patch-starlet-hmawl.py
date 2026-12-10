@@ -275,7 +275,7 @@ main_new = "content_cache(false);content_cache(true);cache_across_maps_and_evict
 if test_src.count(main_old) != 1:
     raise SystemExit("texture test main call sequence changed unexpectedly")
 test_src = test_src.replace(main_old, main_new)
-old_test = """    t.setup(1,1,1);t.bp(0x8c,1u<<22);error(t.capture(),TextureError::unsupported_state);"""
+old_test = """    t.setup(1,1,1);t.bp(0x8c,1u<<21);error(t.capture(),TextureError::unsupported_state);"""
 new_test = """    t.setup(1,1,1);t.bp(0x8c,1u<<22);error(t.capture(),TextureError::unsupported_state);"""
 if test_src.count(old_test) != 1:
     raise SystemExit("texture_tests.cpp did not match the expected pinned source")
