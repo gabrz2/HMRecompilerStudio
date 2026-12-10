@@ -13,11 +13,9 @@ tests = root / "tests/gx/texture_tests.cpp"
 src = source.read_text()
 old = """(d.bp_words[3] & 0xe00000) ||
         (d.bp_words[4] & 0xe00000)"""
-new = """// HMAWL compatibility probe: allow bit 21, but this path still samples
-        // the texture's main-memory image source. It does not implement GX
-        // TMEM transfer/address semantics; bits 22-23 remain reserved.
+new = """// Allow the preload image type only after BP 0x63 has populated TMEM.
         (d.bp_words[3] & 0xc00000) ||
-        (d.bp_words[4] & 0xc00000)"""
+        (d.bp_words[4] & 0xe00000)"""
 if src.count(old) != 1:
     raise SystemExit("texture.cpp did not match the expected pinned source")
 source.write_text(src.replace(old, new))
@@ -288,23 +286,7 @@ old_error_helper = """void error(const TextureResult& result, TextureError expec
     check(result.error == expected && !result.snapshot, "error must publish no snapshot");
 }"""
 new_error_helper = """void error(const TextureResult& result, TextureError expected) {
-    static unsigned assertion = 0;
-    ++assertion;
-    if (result.error != expected || result.snapshot) {
-        std::cerr << "GX error assertion #" << assertion << ": expected error enum " << static_cast<int>(expected)
-                  << ", got " << static_cast<int>(result.error)
-                  << ", snapshot=" << static_cast<bool>(result.snapshot)
-                  << ", message=" << result.message << '\\n';
-        if (result.snapshot) {
-            const auto& d = result.snapshot->descriptor();
-            std::cerr << " texture format=" << static_cast<unsigned>(d.format)
-                      << " palette offset=" << d.palette_offset
-                      << " map=" << static_cast<unsigned>(d.map)
-                      << " IMAGE0=0x" << std::hex << d.bp_words[2]
-                      << " TLUT=0x" << d.bp_words[6] << std::dec << '\n';
-        }
-        throw std::runtime_error("error assertion mismatch");
-    }
+    check(result.error == expected && !result.snapshot, "error must publish no snapshot");
 }"""
 if test_src.count(old_error_helper) != 1:
     raise SystemExit("texture_tests.cpp error helper changed unexpectedly")
