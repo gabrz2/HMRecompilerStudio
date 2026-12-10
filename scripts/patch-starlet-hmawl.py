@@ -68,5 +68,29 @@ if test_src.count(main_old) != 1:
     raise SystemExit("texture test main call sequence changed unexpectedly")
 test_src = test_src.replace(main_old, main_new)
 
+old_error_helper = """void error(const TextureResult& result, TextureError expected) {
+    check(result.error == expected && !result.snapshot, "error must publish no snapshot");
+}"""
+new_error_helper = """void error(const TextureResult& result, TextureError expected) {
+    static unsigned assertion = 0;
+    ++assertion;
+    if (result.error != expected || result.snapshot) {
+        std::cerr << "GX error assertion #" << assertion << ": expected " << static_cast<int>(expected)
+                  << ", got " << static_cast<int>(result.error)
+                  << ", message=" << result.message << std::endl;
+        if (result.snapshot) {
+            const auto& d = result.snapshot->descriptor();
+            std::cerr << " format=" << static_cast<unsigned>(d.format)
+                      << " IMAGE1=0x" << std::hex << d.bp_words[3]
+                      << " IMAGE2=0x" << d.bp_words[4]
+                      << " TLUT=0x" << d.bp_words[6] << std::dec << std::endl;
+        }
+        throw std::runtime_error("error assertion mismatch");
+    }
+}"""
+if test_src.count(old_error_helper) != 1:
+    raise SystemExit("texture_tests.cpp error helper changed unexpectedly")
+test_src = test_src.replace(old_error_helper, new_error_helper)
+
 tests.write_text(test_src)
 print("Applied HMAWL IMAGE1-preloaded compatibility patch and R36S regression test.")
