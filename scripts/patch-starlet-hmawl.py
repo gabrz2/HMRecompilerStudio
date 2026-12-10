@@ -35,10 +35,11 @@ void preloaded_textures() {
     Test t;
     t.memory.image_token = 0x080706u << 5;
     constexpr std::size_t image_bytes = 496u * 648u * 2u;
-    t.memory.image.assign(image_bytes, 0);
+    // Max CI14X2 index exercises the complete 16,384-entry IA8 TLUT range.
+    t.memory.image.assign(image_bytes, 0xff);
     t.setup(10, 496, 648, 0, 0x190, 0);
-    t.memory.tlut.assign(32, 0x99);
-    t.palette(0, 0, 1);
+    t.memory.tlut.assign(32768, 0x99);
+    t.palette(0, 0, 64);
     t.bp(0x8c, 0x200c00);
     const auto calls_before_capture = t.memory.calls;
     const auto result = t.capture();
