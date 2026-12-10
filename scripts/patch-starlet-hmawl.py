@@ -228,8 +228,7 @@ ivec3 gxIndirectValue(ivec4 sampleValue, ivec3 bias) {
     return sampleValue.abg - bias;
 }
 int gxIndirectDynamicRow(int coordinate, int component, int exponent) {
-    // Split before multiplying so even a full signed 24-bit S17.7 coordinate
-    // cannot overflow 32-bit arithmetic: floor((coordinate*component)/256).
+    // Split before multiplying so a full signed 24-bit S17.7 coordinate cannot overflow.
     int high = coordinate >> 8;
     int low = coordinate & 255;
     int fixedValue = high*component + ((low*component) >> 8);
@@ -265,44 +264,45 @@ indirect_src = indirect_src.replace(old_glsl, new_glsl)
 indirect_source.write_text(indirect_src)
 
 draw_src = draw_source.read_text()
-old_draw = """            if (stage_indirect.matrix)
-                fragment << "    ivec2 offset" << i << "=gxIndirectOffset("
-                    << indirect_sample_glsl(stage_indirect, "indirectSample" + std::to_string(unsigned(stage_indirect.lookup)))
-                    << ",uGxIndirectRows[" << (stage_indirect.matrix-1)*2 << "],uGxIndirectRows["
-                    << (stage_indirect.matrix-1)*2+1 << "]," << indirect_bias_glsl(stage_indirect) << ");\\\\n";
-            else fragment << "    ivec2 offset" << i << "=ivec2(0);\\\\n";"""
+draw_start = draw_src.find("            if (stage_indirect.matrix)")
+draw_end = draw_src.find("            const auto uv =", draw_start)
+if draw_start < 0 or draw_end < 0:
+    raise SystemExit("draw.cpp indirect GLSL insertion block changed unexpectedly")
+draw_block = draw_src[draw_start:draw_end]
+if "gxIndirectOffset(" not in draw_block or "stage_indirect.matrix" not in draw_block:
+    raise SystemExit("draw.cpp indirect GLSL block is not the expected static implementation")
 new_draw = """            if (stage_indirect.matrix >= 1 && stage_indirect.matrix <= 3)
                 fragment << "    ivec2 offset" << i << "=gxIndirectOffset("
                     << indirect_sample_glsl(stage_indirect, "indirectSample" + std::to_string(unsigned(stage_indirect.lookup)))
                     << ",uGxIndirectRows[" << (stage_indirect.matrix-1)*2 << "],uGxIndirectRows["
-                    << (stage_indirect.matrix-1)*2+1 << "]," << indirect_bias_glsl(stage_indirect) << ");\\\\n";
+                    << (stage_indirect.matrix-1)*2+1 << "]," << indirect_bias_glsl(stage_indirect) << ");\\n";
             else if (stage_indirect.matrix)
                 fragment << "    " << indirect_dynamic_offset_glsl(stage_indirect, "base" + std::to_string(i),
                     indirect_sample_glsl(stage_indirect, "indirectSample" + std::to_string(unsigned(stage_indirect.lookup))),
                     i, "offset" + std::to_string(i));
-            else fragment << "    ivec2 offset" << i << "=ivec2(0);\\\\n";"""
-if draw_src.count(old_draw) != 1:
-    raise SystemExit("draw.cpp static indirect GLSL block changed unexpectedly")
-draw_src = draw_src.replace(old_draw, new_draw)
+            else fragment << "    ivec2 offset" << i << "=ivec2(0);\\n";
+"""
+draw_src = draw_src[:draw_start] + new_draw + draw_src[draw_end:]
 draw_source.write_text(draw_src)
 
 fast_src = fast_source.read_text()
-old_fast = """                if (s.matrix)
-                    f << "        ivec2 offset=gxIndirectOffset(" << indirect_sample_glsl(s, "indirectSample" + std::to_string(unsigned(s.lookup)))
-                      << ",uGxIndirectRows[" << (s.matrix - 1) * 2 << "],uGxIndirectRows[" << (s.matrix - 1) * 2 + 1 << "],"
-                      << indirect_bias_glsl(s) << ");\\\\n";
-                else f << "        ivec2 offset=ivec2(0);\\\\n";"""
+fast_start = fast_src.find("                if (s.matrix)")
+fast_end = fast_src.find("                f << \"        ivec2 fixedUV=", fast_start)
+if fast_start < 0 or fast_end < 0:
+    raise SystemExit("fast_shader.cpp indirect GLSL insertion block changed unexpectedly")
+fast_block = fast_src[fast_start:fast_end]
+if "gxIndirectOffset(" not in fast_block or "s.matrix" not in fast_block:
+    raise SystemExit("fast_shader.cpp indirect GLSL block is not the expected static implementation")
 new_fast = """                if (s.matrix >= 1 && s.matrix <= 3)
                     f << "        ivec2 offset=gxIndirectOffset(" << indirect_sample_glsl(s, "indirectSample" + std::to_string(unsigned(s.lookup)))
                       << ",uGxIndirectRows[" << (s.matrix - 1) * 2 << "],uGxIndirectRows[" << (s.matrix - 1) * 2 + 1 << "],"
-                      << indirect_bias_glsl(s) << ");\\\\n";
+                      << indirect_bias_glsl(s) << ");\\n";
                 else if (s.matrix)
                     f << "        " << indirect_dynamic_offset_glsl(s, "base",
                         indirect_sample_glsl(s, "indirectSample" + std::to_string(unsigned(s.lookup))), i, "offset");
-                else f << "        ivec2 offset=ivec2(0);\\\\n";"""
-if fast_src.count(old_fast) != 1:
-    raise SystemExit("fast_shader.cpp static indirect GLSL block changed unexpectedly")
-fast_src = fast_src.replace(old_fast, new_fast)
+                else f << "        ivec2 offset=ivec2(0);\\n";
+"""
+fast_src = fast_src[:fast_start] + new_fast + fast_src[fast_end:]
 fast_source.write_text(fast_src)
 
 test_src = draw_tests.read_text()
@@ -339,12 +339,10 @@ void dynamic_indirect_matrices() {
 """
 if test_src.count(test_marker) != 1:
     raise SystemExit("draw_tests.cpp dynamic matrix insertion point changed unexpectedly")
-test_src = test_src.replace(test_marker, dynamic_tests + "\\\\n" + test_marker)
-main_old = "direct_parity_cases();"
-if test_src.count(main_old) != 1:
+test_src = test_src.replace(test_marker, dynamic_tests + "\n" + test_marker)
+if test_src.count("direct_parity_cases();") != 1:
     raise SystemExit("draw_tests.cpp main call changed unexpectedly")
-test_src = test_src.replace(main_old, "dynamic_indirect_matrices(); direct_parity_cases();")
+test_src = test_src.replace("direct_parity_cases();", "dynamic_indirect_matrices(); direct_parity_cases();")
 draw_tests.write_text(test_src)
 
 print("Applied HMAWL preloaded CI14X2 and dynamic indirect S/T compatibility tests.")
-
