@@ -39,7 +39,7 @@ void preloaded_textures() {
     t.memory.image.assign(image_bytes, 0xff);
     t.setup(10, 496, 648, 0, 0x190, 0);
     t.memory.tlut.assign(32768, 0x99);
-    t.palette(0, 0, 64);
+    t.palette(0, 0, 1024);
     t.bp(0x8c, 0x200c00);
     const auto calls_before_capture = t.memory.calls;
     const auto result = t.capture();
