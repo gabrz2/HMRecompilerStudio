@@ -11,6 +11,7 @@ source = root / "src/gx/texture.cpp"
 tests = root / "tests/gx/texture_tests.cpp"
 renderer_tests = root / "tests/gx/gles/renderer_tests.cpp"
 fake_gles = root / "tests/gx/gles/fake_gles.cpp"
+direct_gles = root / "src/gx/gles/direct.cpp"
 
 src = source.read_text()
 old = """(d.bp_words[3] & 0xe00000) ||
@@ -191,13 +192,28 @@ header_src = header_src.replace(old_decl, new_decl)
 indirect_header.write_text(header_src)
 
 indirect_src = indirect_source.read_text()
+old_fail = """    auto fail = [](const char* message) {
+        return IndirectCapture{{TevError::unsupported_state, message}, {}};
+    };"""
+new_fail = """    auto fail = [](const std::string& message) {
+        return IndirectCapture{{TevError::unsupported_state, message}, {}};
+    };"""
+if indirect_src.count(old_fail) != 1:
+    raise SystemExit("indirect failure helper changed unexpectedly")
+indirect_src = indirect_src.replace(old_fail, new_fail)
 old_guard = """        if ((word & ~0xffe7fu) || matrix > 3 || wrap_s == 7 || wrap_t == 7)
             return fail("indirect mapping requires static matrices without feedback or bump alpha");"""
 new_guard = """        const bool static_matrix = matrix <= 3;
         const bool dynamic_s = matrix >= 5 && matrix <= 7;
         const bool dynamic_t = matrix >= 9 && matrix <= 11;
-        if ((word & ~0xffe7fu) || !(static_matrix || dynamic_s || dynamic_t) || wrap_s == 7 || wrap_t == 7)
-            return fail("indirect mapping requires a supported static/dynamic matrix without feedback or bump alpha");"""
+        const std::uint32_t unsupported = word & ~0xffe7fu;
+        if (unsupported != 0 || !(static_matrix || dynamic_s || dynamic_t) || wrap_s == 7 || wrap_t == 7) {
+            return fail("unsupported indirect stage=" + std::to_string(i) +
+                " word=" + std::to_string(word) + " lookup=" + std::to_string(lookup) +
+                " matrix=" + std::to_string(matrix) + " wrapS=" + std::to_string(wrap_s) +
+                " wrapT=" + std::to_string(wrap_t) + " unsupportedBits=" + std::to_string(unsupported) +
+                " (feedback bit20, bump-alpha bits7-8, reserved selector or wrap)");
+        }"""
 if indirect_src.count(old_guard) != 1:
     raise SystemExit("indirect matrix validation changed unexpectedly")
 indirect_src = indirect_src.replace(old_guard, new_guard)
@@ -285,6 +301,49 @@ new_draw = """            if (stage_indirect.matrix >= 1 && stage_indirect.matri
 draw_src = draw_src[:draw_start] + new_draw + draw_src[draw_end:]
 draw_source.write_text(draw_src)
 
+# Improve the line/point failure log without changing draw or fallback semantics.
+direct_gles_src = direct_gles.read_text()
+old_linepoint = """        if (line_point(draw)) {
+            if (!p.batchable || !draw_batched(p, state, draw, memory, cmpr))
+                throw std::runtime_error("GX lines and points need a fast unlit program without per-vertex matrices");
+            return;
+        }"""
+new_linepoint = """        if (line_point(draw)) {
+            if (!p.batchable) {
+                throw std::runtime_error("GX line/point rejected: primitive=" + std::to_string(draw.primitive) +
+                    " vertices=" + std::to_string(draw.vertex_count) + " fast=" + std::to_string(p.plan->fast) +
+                    " latchedNormal=" + std::to_string(p.plan->transform.latched_normal) +
+                    " objectSpaceInputs=" + std::to_string(transform_reads_object_space(p.plan->transform)) +
+                    " texgens=" + std::to_string(p.plan->transform.texgen_count));
+            }
+            if (!draw_batched(p, state, draw, memory, cmpr)) {
+                const auto format = stream_format(draw.layout);
+                const auto pn = state.matrix_index(0);
+                std::string reason = format.matrices ? "per-vertex matrix attributes" :
+                    (pn > 61 ? "position matrix index out of bounds" :
+                     (draw.merged() ? "merged primitive" : "batched program unavailable"));
+                for (unsigned i = 0; i < p.plan->transform.texgen_count; ++i) {
+                    if (p.plan->transform.texgens[i].type >= 2) continue;
+                    const unsigned row = state.matrix_index(static_cast<std::uint8_t>(1 + i));
+                    if (row + 3 > pn && row < pn + 3) {
+                        reason = "texgen matrix overlaps position matrix";
+                        break;
+                    }
+                }
+                throw std::runtime_error("GX line/point batching rejected: " + reason +
+                    " primitive=" + std::to_string(draw.primitive) +
+                    " vertices=" + std::to_string(draw.vertex_count) +
+                    " matrixIndex=" + std::to_string(pn) +
+                    " matrixAttributes=" + std::to_string(format.matrices) +
+                    " texgens=" + std::to_string(p.plan->transform.texgen_count));
+            }
+            return;
+        }"""
+if direct_gles_src.count(old_linepoint) != 1:
+    raise SystemExit("Starlet line/point rejection path changed unexpectedly")
+direct_gles_src = direct_gles_src.replace(old_linepoint, new_linepoint)
+direct_gles.write_text(direct_gles_src)
+
 fast_src = fast_source.read_text()
 fast_start = fast_src.find("                if (s.matrix)")
 fast_end = fast_src.find("                f << \"        ivec2 fixedUV=", fast_start)
@@ -341,6 +400,14 @@ draw_src = draw_src.replace(old_draw_validation, new_draw_validation)
 draw_source.write_text(draw_src)
 
 test_src = draw_tests.read_text()
+old_legacy_dynamic = 'f.bp(0x10,0xa70); check(!f.capture(),"dynamic matrices remain explicit");'
+new_legacy_dynamic = """f.bp(0x10,0xa70); const auto dynamic_s0=f.capture();
+    check(dynamic_s0 && packet(dynamic_s0).indirect->stages[0].matrix==5 &&
+          pipeline(plan_gles_draw(packet(dynamic_s0))).fragment.find("gxIndirectDynamicOffset")!=std::string::npos,
+          "dynamic S0 matrix scales the stage coordinate");"""
+if test_src.count(old_legacy_dynamic) != 1:
+    raise SystemExit("obsolete dynamic indirect rejection assertion changed unexpectedly")
+test_src = test_src.replace(old_legacy_dynamic, new_legacy_dynamic)
 test_marker = "void direct_parity_cases() {"
 dynamic_tests = r"""
 void dynamic_indirect_matrices() {
