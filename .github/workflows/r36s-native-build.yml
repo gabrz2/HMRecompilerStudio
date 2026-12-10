@@ -10,6 +10,7 @@ on:
       - "scripts/patch-gc-recomp-di.py"
       - "scripts/patch-gc-recomp-modules.py"
       - "scripts/patch-gc-recomp-osnotify.py"
+      - "scripts/patch-gc-recomp-audio.py"
       # Re-run native GX regression tests whenever the HMAWL Starlet patch or its regression assertions change.
       - "scripts/patch-starlet-hmawl.py"
       - "scripts/pretranslate-hmawl.sh"
@@ -93,6 +94,10 @@ jobs:
         run: |
           python3 scripts/patch-gc-recomp-osnotify.py "$RUNNER_TEMP/gc-recomp/runtime/src/cpu.cpp"
 
+      - name: Add opt-in host audio queue timing
+        run: |
+          python3 scripts/patch-gc-recomp-audio.py "$RUNNER_TEMP/gc-recomp/frontend/src/frontend.cpp"
+
       - name: Enable focused Starlet regression tests
         run: |
           python3 - <<'PY'
@@ -169,6 +174,7 @@ jobs:
           cp scripts/validate-gcbe.py dist/hmawl/scripts/
           cp scripts/run-hmawl-headless.sh dist/hmawl/scripts/
           cp scripts/analyze-rel.py dist/hmawl/scripts/
+          cp scripts/patch-gc-recomp-audio.py dist/hmawl/scripts/
           cp scripts/check-archr.sh dist/hmawl/scripts/
           cp "$RUNNER_TEMP/gc-recomp/LICENSE" dist/hmawl/licenses/gc-recomp-GPL-3.0.txt
           cp "$RUNNER_TEMP/gc-recomp/third_party/starlet/LICENSE" dist/hmawl/licenses/starlet-GPL-3.0.txt
