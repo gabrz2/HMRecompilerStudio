@@ -73,6 +73,7 @@ pm_platform_helper "$GAMEDIR/hmawl_port"
 # changing normal performance or forcing experimental disc timing values.
 if [ -f "$GAMEDIR/ENABLE_DIAGNOSTICS" ]; then
     export GCRT_DI_TRACE=1
+    export GCRT_AUDIO_TRACE=1
     export GCRT_MODULE_TRACE=1
     export GCRT_OSLINK_TRACE=1
     export GCRT_VERBOSE=1
