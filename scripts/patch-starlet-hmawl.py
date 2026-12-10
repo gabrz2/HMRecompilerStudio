@@ -201,20 +201,82 @@ patch_once(
 )
 
 test_src = tests.read_text()
-test_src = tests.read_text()
-old_test = """    t.setup(1,1,1);t.bp(0x8c,1u<<21);error(t.capture(),TextureError::unsupported_state);"""
-new_test = """    Test preloaded;
-    preloaded.setup(1,8,4);preloaded.memory.image.assign(32,0x5a);preloaded.bp(0x8c,1u<<21);
-    auto preloaded_even=preloaded.capture();ok(preloaded_even);pixel(*preloaded_even.snapshot,0,0,{0x5a,0x5a,0x5a,0x5a});
-    preloaded.bp(0x90,1u<<21);auto preloaded_odd=preloaded.capture();ok(preloaded_odd);
-    pixel(*preloaded_odd.snapshot,7,3,{0x5a,0x5a,0x5a,0x5a});
-    // Indexed CI14X2 exercises TLUT expansion with the preloaded flag enabled.
-    // This is a compatibility probe, not a complete emulation of TMEM loading.
-    preloaded.setup(10,1,1);preloaded.memory.image.assign(32,0);preloaded.memory.tlut.assign(32,0x99);
-    preloaded.palette(0,0,1);preloaded.bp(0x8c,1u<<21);
-    auto preloaded_ci14=preloaded.capture();ok(preloaded_ci14);
-    pixel(*preloaded_ci14.snapshot,0,0,{0x99,0x99,0x99,0x99});
-    t.setup(1,1,1);t.bp(0x8c,1u<<22);error(t.capture(),TextureError::unsupported_state);"""
+preloaded_tests = r"""
+void preloaded_textures() {
+    // CI14X2 is a 32-byte tiled color-index texture. A preloaded draw must use
+    // IMAGE1's TMEM address and must not fall back to the valid IMAGE3 address.
+    Test ci;
+    ci.setup(10,4,4);
+    ci.memory.image.assign(32,0);
+    ci.memory.tlut.assign(32,0x99);
+    ci.palette(0,0,1);
+    ci.bp(0x60,ci.memory.image_token >> 5);
+    ci.bp(0x61,0x0100);
+    ci.bp(0x62,0);
+    ci.bp(0x63,1); // one 32-byte line, linear transfer into the even bank
+    ci.bp(0x8c,(1u<<21)|0x0100);
+    ci.memory.fail=true;
+    const auto calls=ci.memory.calls;
+    auto indexed=ci.capture();ok(indexed);
+    pixel(*indexed.snapshot,0,0,{0x99,0x99,0x99,0x99});
+    check(ci.memory.calls==calls,"preloaded CI14X2 samples TMEM without reading IMAGE3");
+    check(indexed.snapshot->source_bytes_read()==32,"preloaded CI14X2 owns exactly one tiled line");
+
+    // A repeated PRELOAD_MODE write is an operation even when its value is unchanged.
+    Test rgba;
+    rgba.setup(6,4,4);
+    rgba.memory.image.resize(64);
+    for(unsigned n=0;n<16;++n) {
+        rgba.memory.image[n*2]=0xff;
+        rgba.memory.image[n*2+1]=0x11;
+        rgba.memory.image[32+n*2]=0x22;
+        rgba.memory.image[33+n*2]=0x33;
+    }
+    rgba.bp(0x60,rgba.memory.image_token >> 5);
+    rgba.bp(0x61,0x0100);
+    rgba.bp(0x62,0x4000); // high 512 KiB bank
+    const std::uint32_t preload_mode=1u|(3u<<15); // one RGBA8 pair of 32-byte planes
+    rgba.bp(0x63,preload_mode);
+    rgba.bp(0x8c,(1u<<21)|0x0100);
+    rgba.bp(0x90,0x4000);
+    rgba.memory.fail=true;
+    const auto rgba_calls=rgba.memory.calls;
+    auto color=rgba.capture();ok(color);
+    pixel(*color.snapshot,0,0,{0x11,0x22,0x33,0xff});
+    check(rgba.memory.calls==rgba_calls,"preloaded RGBA8 samples both TMEM banks, not IMAGE3");
+    rgba.memory.fail=false;
+    rgba.memory.image[1]=0x44;
+    rgba.bp(0x63,preload_mode);
+    rgba.memory.fail=true;
+    auto updated=rgba.capture();ok(updated);
+    pixel(*updated.snapshot,0,0,{0x44,0x22,0x33,0xff});
+
+    Test missing;
+    missing.setup(1,8,4);
+    missing.bp(0x8c,1u<<21);
+    error(missing.capture(),TextureError::memory_read);
+
+    Test overflow;
+    overflow.setup(1,8,4);
+    overflow.bp(0x60,overflow.memory.image_token >> 5);
+    overflow.bp(0x61,0x7fff);
+    bool rejected=false;
+    try { overflow.bp(0x63,2); } catch(const std::exception&) { rejected=true; }
+    check(rejected && overflow.decoder.status().error==Error::invalid_input,
+          "preload destination beyond 1 MiB TMEM is rejected");
+}
+"""
+marker = "void failures_and_ownership() {"
+if test_src.count(marker) != 1:
+    raise SystemExit("texture test insertion point changed unexpectedly")
+test_src = test_src.replace(marker, preloaded_tests + "\n" + marker)
+main_old = "content_cache(false);content_cache(true);cache_across_maps_and_eviction();direct_formats();tiling_and_padding();palettes();mipmaps_and_samplers();"
+main_new = "content_cache(false);content_cache(true);cache_across_maps_and_eviction();direct_formats();tiling_and_padding();palettes();preloaded_textures();mipmaps_and_samplers();"
+if test_src.count(main_old) != 1:
+    raise SystemExit("texture test main call sequence changed unexpectedly")
+test_src = test_src.replace(main_old, main_new)
+old_test = """    t.setup(1,1,1);t.bp(0x8c,1u<<22);error(t.capture(),TextureError::unsupported_state);"""
+new_test = """    t.setup(1,1,1);t.bp(0x8c,1u<<22);error(t.capture(),TextureError::unsupported_state);"""
 if test_src.count(old_test) != 1:
     raise SystemExit("texture_tests.cpp did not match the expected pinned source")
 test_src = test_src.replace(old_test, new_test)
