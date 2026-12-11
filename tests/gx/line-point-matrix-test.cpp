@@ -95,6 +95,49 @@ void test_per_vertex_texture_offsets() {
           "expanded vertices retain their originating TEX matrix indices");
 }
 
+void test_line_endpoints_select_independent_texture_rows() {
+    StreamFormat format;
+    format.texcoords = 1;
+    format.matrices = true;
+    format.stride = 32;
+
+    std::vector<std::uint8_t> records(2 * format.stride);
+    put_record(records.data(), 0, 0, -5, 0.25f, 0.5f, 5);
+    put_record(records.data() + format.stride, 4, 0, -5, 0.75f, 1.0f, 6);
+
+    LinePointSetup setup;
+    setup.projection = {1.0f / 320, 0, 1.0f / 228, 0, -0.001f, -1};
+    setup.orthographic = true;
+    setup.viewport_x = 320;
+    setup.viewport_y = -228;
+    setup.size = 2;
+    setup.matrix_offset_texgens = 1;
+    setup.matrix_offset_inputs[0] = 0;
+    setup.matrix_offsets[0][5] = {0.5f, 0.25f, 0.1f, 0.2f};
+    setup.matrix_offsets[0][6] = {2.0f, 0.5f, 0.25f, 0.75f};
+
+    std::vector<std::uint8_t> expanded;
+    std::vector<std::uint32_t> indices;
+    const auto result = expand_lines_points(0xa8, records.data(), 2, format, setup, expanded, indices, 0);
+    check(result.vertices == 4 && result.indices == 6, "one line expands to four vertices");
+    const auto st_at = [&](unsigned vertex) {
+        float st[2];
+        std::memcpy(st, expanded.data() + vertex * format.stride + 12, sizeof st);
+        return std::array<float, 2>{st[0], st[1]};
+    };
+    const auto a0 = st_at(0), a1 = st_at(1), b1 = st_at(2), b0 = st_at(3);
+    check(near(a0[0], 0.25f) && near(a0[1], 0.5f), "line start keeps its original ST");
+    check(near(a1[0], 0.75f) && near(a1[1], 0.75f), "line start applies its own TEX row 5");
+    check(near(b1[0], 2.75f) && near(b1[1], 1.5f), "line end applies its own TEX row 6");
+    check(near(b0[0], 0.75f) && near(b0[1], 1.0f), "line end keeps its original ST");
+
+    std::uint32_t first_words[3]{}, second_words[3]{};
+    std::memcpy(first_words, expanded.data() + format.matrix_offset(), sizeof first_words);
+    std::memcpy(second_words, expanded.data() + 2 * format.stride + format.matrix_offset(), sizeof second_words);
+    check(((first_words[0] >> 8) & 63u) == 5 && ((second_words[0] >> 8) & 63u) == 6,
+          "line endpoints preserve independent TEX matrix indices");
+}
+
 void test_invalid_matrix_offset_is_rejected() {
     StreamFormat format;
     format.texcoords = 1;
@@ -125,6 +168,7 @@ void test_invalid_matrix_offset_is_rejected() {
 
 int main() {
     test_per_vertex_texture_offsets();
+    test_line_endpoints_select_independent_texture_rows();
     test_invalid_matrix_offset_is_rejected();
     std::puts("line_point_matrix_test passed");
 }
