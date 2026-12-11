@@ -110,3 +110,18 @@ O smoke test usa um DOL sintético e não executa os draws do HUD de Harvest Moo
 - Validação no RK3326 físico de HUD, controles, áudio, taxa de quadros, carregamento de RELs e estabilidade.
 
 Não classificar o artefato Build #98 como beta jogável até esses critérios serem atendidos.
+
+
+## Instrumentação opt-in de linhas/pontos GX
+
+A investigação recebeu um diagnóstico limitado para identificar quando um draw de linha/ponto chega ao caminho expandido com índices PN/TEX diferentes dos latches atuais.
+
+- Ativação: definir `HMAWL_GX_LINEPOINT_TRACE=1` no ambiente do processo.
+- Saída: linhas `[HMAWL-GX-LP] matrix-mismatch` com primitiva, índice do vértice e os três words efetivos/esperados.
+- Limite: no máximo 32 registros por processo.
+- Privacidade/volume: não grava vértices, texturas, paletas nem conteúdo da imagem do jogo.
+- Com a variável ausente, não há saída adicional e o comportamento do renderer permanece igual.
+
+Esse diagnóstico não corrige índices variáveis. Ele serve para determinar se o HUD está batendo no bloqueio de matrizes por vértice ou se precisamos priorizar outra hipótese (textura/TLUT, UV ou TEV). A mensagem de erro genérica permanece quando a validação falha.
+
+O patch foi adicionado à branch de análise e precisa passar pela CI AArch64. Ainda não existe uma captura real do HUD correlacionada com esses registros.
