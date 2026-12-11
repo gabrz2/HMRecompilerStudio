@@ -1,0 +1,49 @@
+# Diagnóstico do renderizador GX — Harvest Moon: A Wonderful Life
+
+Data da atualização: 2026-12-11
+
+## Sintoma observado
+
+Nas capturas anteriores, cenário 3D e personagens eram renderizados, mas o texto/HUD aparecia como barras verticais. Isso confirma uma falha visual na interface, mas não identifica isoladamente sua causa. As hipóteses continuam incluindo formato/ordem da textura ou TLUT, coordenadas UV/dimensões/tiling, estado TEV, blending/alpha e geometria de linhas/pontos.
+
+O bloqueio de matrizes em draws de linha/ponto no Starlet era real, porém ainda não foi demonstrado que ele é a causa direta das barras do HUD.
+
+## Dependência fixada
+
+- Repositório: `Producdevity/starlet`
+- Commit: `6061a292ed447f3600f484cc077e8d9f5d88e0ee`
+- Arquivos analisados: `src/gx/gles/direct.cpp`, `src/gx/line_point.cpp`,
+  `src/gx/texture.cpp`, `src/gx/vertex_stream.cpp`,
+  `include/starlet/gx/vertex_stream.hpp` e
+  `include/starlet/gx/line_point.hpp`.
+
+## Alteração implementada na branch
+
+O patch `scripts/patch-starlet-linepoint-uniform-matrices.py` agora:
+
+- transforma cada posição de linha/ponto usando o PN efetivo do próprio registro;
+- preserva os três words PN/TEX na geometria batched;
+- usa a tabela completa de matrizes XF para os TEX indices variáveis lidos pelo shader;
+- calcula offsets de pixel de linha/ponto por texgen e por linha de matriz TEX, escolhendo a linha correta para cada vértice durante a expansão;
+- rejeita linhas de matriz inválidas, offsets não finitos e combinações não suportadas, em vez de continuar com geometria incorreta.
+
+O caminho de matrizes uniformes continua disponível. O suporte expandido é limitado às primitivas de linha/ponto; draws triangulares com índices explícitos continuam fora deste caminho batched.
+
+## Verificações adicionadas
+
+A workflow ARM64 executa, antes da compilação principal:
+
+1. aplicação do patch aos fontes Starlet pinados;
+2. verificação estrutural do contrato de fonte;
+3. testes de idempotência e falha segura do aplicador;
+4. compilação e execução de um teste C++ contra o próprio `line_point.cpp`, com dois vértices que usam linhas TEX diferentes, verificação dos offsets S/T e rejeição de dados não finitos.
+
+Esse teste comportamental valida a expansão de linhas/pontos; ainda não valida o PN transform no pipeline GLES completo, a decodificação de texturas/TLUT, TEV nem pixels do jogo.
+
+## Resultado da CI e critério para a beta
+
+A execução ARM64 da branch no GitHub Actions (run `48856090604`, job `150234133514`) concluiu com sucesso todas as etapas: patch Starlet, verificações estruturais e comportamentais, compilação dos executáveis AArch64, smoke test sintético, empacotamento PortMaster e validação de metadados/dependências. Isso confirma a construção do pacote e os testes automatizados descritos acima, não a renderização correta do jogo.
+
+Ainda faltam uma execução headless do jogo original com comparação de framebuffer e o teste no R36S RK3326 físico. A validação de hardware deverá cobrir HUD legível, controles, áudio, taxa de quadros, carregamento de RELs e estabilidade.
+
+O pacote não inclui ISO/RVZ, DOL, REL nem assets do jogo. A alteração não deve ser tratada como beta jogável enquanto esses critérios não forem cumpridos.
