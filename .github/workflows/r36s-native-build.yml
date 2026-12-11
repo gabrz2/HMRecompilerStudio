@@ -35,6 +35,7 @@ on:
       - "scripts/analyze-rel.py"
       - "scripts/check-archr.sh"
       - "scripts/check-starlet-linepoint-contract.py"
+      - "scripts/test-patch-starlet-linepoint.py"
       - "game-config/**"
       - "run-hmawl.sh"
       - "archr/**"
