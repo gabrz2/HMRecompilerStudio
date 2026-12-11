@@ -36,6 +36,8 @@ rc, patched, output = apply(BASE)
 check("applies to the expected upstream anchors", rc == 0)
 check("allows matrix records only on expanded path", "(format.matrices && !expanded)" in patched)
 check("checks every expanded vertex against matrix latches", "v < result.vertices" in patched and "std::memcmp(record + format.matrix_offset()" in patched)
+check("adds bounded opt-in HUD matrix diagnostics", "HMAWL_GX_LINEPOINT_TRACE" in patched and "trace_count++ < 32" in patched)
+check("does not log vertex or texture payloads", "actual=%08x,%08x,%08x expected=" in patched)
 check("removes matrix attributes only after the equality check", "batched.matrices = false;" in patched)
 check("reports successful patch", "Applied conservative" in output)
 
