@@ -84,3 +84,29 @@ A correção ainda não foi aplicada. Preferi não escrever uma alteração espe
 ## Etapa de compilação
 
 O workflow `.github/workflows/r36s-native-build.yml` compila o frontend AArch64 contra gc-recomp e Starlet pinados, executa smoke tests com DOL sintético e empacota o PortMaster. Esses testes verificam toolchain, tradução sintética e estrutura do pacote; **não** reproduzem o HUD de Harvest Moon e não validam a execução física no RK3326.
+
+
+## Atualização de CI — Build #98 (2026-12-11)
+
+A execução `48697358831` concluiu com sucesso no GitHub Actions. O log confirma:
+
+- Aplicação do script `patch-starlet-linepoint-uniform-matrices.py` ao Starlet pinado.
+- Todas as verificações de `check-starlet-linepoint-contract.py` aprovadas.
+- Compilação do frontend e ferramentas AArch64 concluída.
+- Smoke test de `gcdiscover` e `gcbe` com DOL sintético aprovado.
+- Empacotamento Arch R PortMaster, validação de scripts/metadados/XML e dependências dinâmicas AArch64 concluídos.
+- Artefato `hmawl-r36s-archr-portmaster` publicado (2.092.204 bytes).
+
+Execução: https://github.com/gabrz2/HMRecompilerStudio/actions/runs/48697358831
+
+### O que esse resultado não prova
+
+O smoke test usa um DOL sintético e não executa os draws do HUD de Harvest Moon. O teste de contrato verifica a forma do código-fonte, não a equivalência visual do renderer. Portanto, Build #98 prova que o patch compila e o pacote é montado, mas não prova que o HUD foi corrigido nem que o jogo está jogável.
+
+### Validação ainda necessária para a beta
+
+- Teste comportamental de linhas/pontos com matrizes explícitas uniformes e variáveis.
+- Execução headless com a imagem original do jogo e comparação de framebuffer.
+- Validação no RK3326 físico de HUD, controles, áudio, taxa de quadros, carregamento de RELs e estabilidade.
+
+Não classificar o artefato Build #98 como beta jogável até esses critérios serem atendidos.
