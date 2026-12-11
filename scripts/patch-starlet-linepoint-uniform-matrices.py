@@ -27,7 +27,7 @@ def write(root: Path, relative: str, source: str) -> None:
     (root / relative).write_text(source)
 
 arg = Path(sys.argv[1])
-root = arg.parent.parent.parent if arg.name == "direct.cpp" else arg
+root = arg.parent.parent.parent.parent if arg.name == "direct.cpp" else arg
 if not (root / "src/gx/gles/direct.cpp").is_file():
     raise SystemExit("Pass the pinned Starlet source root (or its src/gx/gles/direct.cpp).")
 
