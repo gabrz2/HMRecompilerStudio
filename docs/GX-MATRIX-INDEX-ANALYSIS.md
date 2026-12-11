@@ -1,67 +1,75 @@
-# GX per-vertex matrix indices: renderer investigation
+# GX per-vertex matrix indices: implementation and validation
 
-This note records the implementation constraints found in the pinned Starlet revision
-`6061a292ed447f3600f484cc077e8d9f5d88e0ee`. It is an engineering note, not a claim
-that the Harvest Moon HUD defect has been fixed.
+This note records the implementation against the pinned Starlet revision
+`6061a292ed447f3600f484cc077e8d9f5d88e0ee`. It does not claim that the
+Harvest Moon HUD defect is fixed.
 
 ## Confirmed stream contract
 
-`StreamFormat::matrices` is enabled when any of the nine `VertexLayout::matrix_indices`
-flags is explicit. The stream reserves 12 bytes at `matrix_offset()`, represented as
-three 32-bit words. `convert_records` stores the effective row indices there.
+`StreamFormat::matrices` is enabled when any of the nine
+`VertexLayout::matrix_indices` flags is explicit. The stream reserves 12 bytes at
+`matrix_offset()`, represented as three 32-bit words. `convert_records` stores
+the effective row indices there.
 
-The packing performed by `stream_matrix_latches` documents the order:
+The packed order is PN, TEX0, TEX1, TEX2, TEX3, TEX4, TEX5, TEX6, TEX7. The high
+byte of the first word carries `transform_normal_row(PN)`; the low six bits of
+that byte identify the effective PN row. The other matrix slots carry effective
+six-bit row indices. Implicit slots are filled from the current GX latches.
 
-- byte 0 of word 0: PN effective row;
-- byte 1..3 of word 0: TEX0..TEX2 effective rows;
-- word 1: TEX3..TEX5;
-- word 2: TEX6..TEX7 and the normal-row transform metadata in the high byte of word 0.
+## Implemented line/point path
 
-The normal row is transformed through `transform_normal_row`; it is not safe to treat
-the PN index as a raw XF matrix address without preserving that mapping.
+The build-time patch in `scripts/patch-starlet-linepoint-uniform-matrices.py`
+updates three pinned Starlet files:
 
-## Why simply enabling varying indices is incorrect
+1. `GlesDirect::Impl::draw_batched` now admits explicit matrix records only
+   for expanded line/point draws. Ordinary triangle batching continues to reject
+   that format.
+2. Each line/point input position is transformed on the CPU using the PN row
+   stored in that vertex record. PN rows crossing the XF matrix table boundary
+   are rejected before the transform reads them.
+3. TEX matrix words are retained in the transformed batched record. The batched
+   stream stride reserves the matrix words before the TEV registers, and the
+   direct renderer binds the full XF matrix table for the shader's per-vertex
+   `matrixIndex()` reads.
+4. Where GX line/point pixel offsets are enabled, setup builds an offset table
+   for each active texgen and each effective TEX matrix row. During expansion,
+   each source vertex selects its own table row. Invalid/singular matrix
+   combinations fail closed. The existing uniform-latch offset path remains
+   intact for streams without explicit matrix words.
 
-The fast batched line/point path currently computes one `StreamEyeTransform` from
-`state.matrix_index(0)` and applies it to every input position. It also builds
-`LinePointSetup` from the current state and the selected program's texgen plan.
-`expand_lines_points` then consumes eye-space positions and already-converted
-texture coordinates, creates quads, and applies the line/point texture offsets.
+The current line/point pixel-offset path retains Starlet's existing constraints:
+regular texgen sourced from a texture coordinate, affine/unprojected, no normalize
+or ABC input, invertible 2D matrix, and affine dual-texture post-transform. It does
+not broaden support for texgen types that the pinned line/point setup already
+rejects.
 
-Consequently, accepting a stream whose per-vertex PN indices vary while retaining
-the current loop would transform some vertices with the wrong PN matrix. Likewise,
-varying TEX indices cannot be made correct by changing only the position transform:
-each active texgen's texture coordinate must use the matrix row selected by that
-vertex, with the existing texgen source, projected/normalize behavior, dual-texture
-post-transform, and line/point offset semantics preserved.
+## Tests added
 
-The current PR patch therefore remains deliberately conservative: it accepts
-explicit matrix words only when every record matches the current latches, then
-removes the matrix words from the transformed batched layout. Mismatches fail closed.
+- `scripts/test-patch-starlet-linepoint.py` checks all source anchors, idempotent
+  patch application, and atomic fail-closed behavior when upstream source drifts.
+- `tests/gx/line-point-matrix-test.cpp` is compiled against the pinned
+  `src/gx/line_point.cpp` in the ARM64 workflow. It checks that two points with
+  different TEX row indices receive the expected per-vertex S/T offsets, that
+  expanded records preserve their matrix words, and that non-finite offsets are
+  rejected.
+- `scripts/check-starlet-linepoint-contract.py` verifies the patched source
+  structure before the native build.
 
-## Required implementation before broadening support
+These tests exercise the patch applicator and the actual line/point expansion
+helper. They do **not** yet prove the correctness of the complete GLES draw path,
+PN transform cache, texture/TLUT decode, TEV state, or game framebuffer.
 
-1. Decode the three packed words into effective PN and TEX row indices using the
-   exact stream contract, including the normal-row metadata.
-2. For each vertex, apply the selected PN matrix before line/point expansion.
-3. For each enabled texgen, apply the selected TEX matrix to the correct source
-   coordinate and preserve the existing texgen and dual-texture rules. Do not
-   assume every texgen is a simple affine 2D transform.
-4. Keep the existing uniform-latch fast path as the optimized case. Route unsupported
-   matrix/texgen combinations to a safe fallback or reject them explicitly.
-5. Add behavioral tests for PN uniform/variable, TEX uniform/variable, multiple
-   texgens, dual-texture post transforms, invalid row indices, and line/point
-   expansion. Compare output positions and ST coordinates against an independent
-   scalar reference.
-6. Only after those tests pass, use real-game traces and framebuffer comparisons to
-   investigate the HUD bars. The current source-contract and patch-applicator tests
-   do not validate rendered pixels.
+## Remaining validation
 
-## Validation status
+1. Confirm the new host-side C++ test, source-contract checks, and ARM64 build
+   complete successfully in GitHub Actions.
+2. Add/perform a real-game headless framebuffer comparison using the user's
+   original game image.
+3. Correlate HUD draws with texture descriptors, TLUT, UVs and TEV state. The
+   observed vertical bars are not enough to identify the fault as a texture,
+   palette, UV, TEV or line/point problem.
+4. Validate HUD readability, controls, audio, frame pacing, REL loading and
+   stability on the actual RK3326 R36S.
 
-- The ARM64 workflow for commit `c8e72f683a24b62938d60d7241a7e365eea05aa9`
-  completed successfully.
-- That workflow validates compilation, synthetic-DOL smoke tests, and PortMaster
-  package assembly/metadata. It does not execute the original game or validate the
-  HUD on the R36S.
-- No claim of a playable beta or fixed HUD is made by this note.
+No original game image, DOL, REL or copyrighted asset is included in the repo
+artifact. No playable beta or fixed HUD is claimed here.
