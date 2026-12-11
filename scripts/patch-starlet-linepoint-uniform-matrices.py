@@ -38,7 +38,7 @@ new_append = """        if (!result) throw std::runtime_error(result.message);
                         std::memcpy(actual, record + format.matrix_offset(), sizeof actual);
                         std::fprintf(stderr,
                             "[HMAWL-GX-LP] matrix-mismatch prim=0x%02x vertex=%u/%u "
-                            "actual=%08x,%08x,%08x expected=%08x,%08x,%08x\n",
+                            "actual=%08x,%08x,%08x expected=%08x,%08x,%08x\\n",
                             draw.primitive, v, result.vertices, actual[0], actual[1], actual[2],
                             expected[0], expected[1], expected[2]);
                     }
