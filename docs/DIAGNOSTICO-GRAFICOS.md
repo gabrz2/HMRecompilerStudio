@@ -1,0 +1,63 @@
+# Diagnóstico do renderizador GX — Harvest Moon: A Wonderful Life
+
+Data: 2026-12-10
+
+## Estado observado
+
+As capturas enviadas mostram o cenário 3D e os personagens renderizados. A região de texto/HUD, porém, aparece como blocos de barras verticais. Isso confirma um defeito de renderização da interface, mas **não identifica sozinho** se a causa é textura, coordenadas UV, paleta, estado TEV ou geometria de linhas/pontos. Não há log de erro do R36S anexado às capturas.
+
+## Dependências inspecionadas
+
+O frontend usa Starlet como renderer GX. O submódulo fixado no projeto é:
+
+- Repositório: `Producdevity/starlet`
+- Commit: `6061a292ed447f3600f484cc077e8d9f5d88e0ee`
+
+Arquivos inspecionados nesse commit:
+
+- `src/gx/gles/direct.cpp`
+- `src/gx/line_point.cpp`
+- `src/gx/texture.cpp`
+- `src/gx/vertex_stream.cpp`
+- `include/starlet/gx/vertex_stream.hpp`
+- `include/starlet/gx/line_point.hpp`
+
+## Bloqueio confirmado no código: linhas/pontos com índices de matriz por vértice
+
+Em `GlesDirect::Impl::draw_batched`, o renderer retorna `false` quando `StreamFormat::matrices` está ativo. Para primitivas GX de linha e ponto, `draw()` exige que `draw_batched` seja concluído; caso contrário, lança:
+
+`GX lines and points need a fast unlit program without per-vertex matrices`
+
+O fluxo de conversão em `vertex_stream.cpp` guarda os índices efetivos PN/TEX em três palavras de 32 bits no fim de cada registro quando o layout contém índices explícitos. Portanto, uma correção precisa respeitar os índices de matriz de cada vértice, não apenas substituir o teste por uma permissão incondicional.
+
+O caminho atual de linhas/pontos transforma os vértices para eye space com uma única matriz PN e depois chama `expand_lines_points`. Uma implementação segura precisa selecionar a matriz PN de cada registro, transformar a posição antes da expansão, e verificar também se algum texgen ativo consome índices explícitos por vértice. Não foi alterado o renderer nesta etapa porque ignorar os índices ou apenas remover `format.matrices` causaria geometria incorreta.
+
+**Importante:** esse limite de código é real, mas ainda não há evidência de que ele seja a causa direta das barras no HUD das capturas.
+
+## Texturas e interface
+
+O decodificador `src/gx/texture.cpp` contém caminhos para I4, I8, IA4, IA8, RGB565, RGB5A3, RGBA8, CI4, CI8, CI14x2 e CMPR. Assim, não é correto concluir apenas pela aparência que “falta suporte a textura de fonte”.
+
+As barras no HUD podem decorrer de:
+- formato/ordem dos dados da textura de fonte ou TLUT;
+- coordenadas de textura ou dimensões/tiling da imagem;
+- estado TEV, blending ou alpha;
+- geometria de linhas/pontos usada pelo HUD.
+
+A causa só pode ser isolada correlacionando o draw do HUD com os descritores de textura, paleta, UVs e estado TEV. O renderer já possui pontos de observação para estatísticas, mas ainda não foi adicionado tracing específico nem validado um patch.
+
+## Próximas alterações técnicas
+
+1. Criar um teste unitário isolado para expandir linhas e pontos com índices PN explícitos e matrizes diferentes por vértice.
+2. Implementar o caminho CPU de transformação por vértice sem alterar a semântica de texgens.
+3. Adicionar tracing opt-in e limitado para draws pequenos do HUD: primitiva, formato GX, dimensões, mapa de textura, formato de paleta, hash da textura e estado de coordenadas/TEV. Não registrar dumps de conteúdo do jogo.
+4. Reproduzir o caso em QEMU/headless e comparar o framebuffer antes/depois.
+5. Rodar a build AArch64 e os testes do projeto.
+6. Só marcar a beta como jogável depois de validar inicialização, HUD legível, controles, áudio e estabilidade no R36S físico.
+
+## Limites desta análise
+
+- Nenhum código do Starlet foi modificado nesta etapa.
+- Nenhum novo binário foi compilado nesta etapa.
+- As capturas não comprovam áudio, controles, taxa de quadros ou estabilidade.
+- A validação física no R36S continua pendente.
