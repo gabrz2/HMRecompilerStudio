@@ -20,6 +20,24 @@ on:
       - "archr/**"
       - "patches/**"
       - ".github/workflows/r36s-native-build.yml"
+  pull_request:
+    paths:
+      - "native-port/**"
+      - "scripts/build-hmawl-frontend.sh"
+      - "scripts/patch-gc-recomp-di.py"
+      - "scripts/patch-gc-recomp-modules.py"
+      - "scripts/patch-gc-recomp-osnotify.py"
+      - "scripts/pretranslate-hmawl.sh"
+      - "scripts/validate-gcbe.py"
+      - "scripts/run-hmawl-headless.sh"
+      - "scripts/analyze-rel.py"
+      - "scripts/check-archr.sh"
+      - "scripts/check-starlet-linepoint-contract.py"
+      - "game-config/**"
+      - "run-hmawl.sh"
+      - "archr/**"
+      - "patches/**"
+      - ".github/workflows/r36s-native-build.yml"
 
 permissions:
   contents: read
