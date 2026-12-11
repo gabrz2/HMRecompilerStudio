@@ -29,8 +29,21 @@ new_append = """        if (!result) throw std::runtime_error(result.message);
             const auto expected = stream_matrix_latches(state);
             for (std::uint32_t v = 0; v < result.vertices; ++v) {
                 const auto* record = batch_vertices.data() + std::size_t{v} * format.stride;
-                if (std::memcmp(record + format.matrix_offset(), expected.data(), sizeof expected))
+                if (std::memcmp(record + format.matrix_offset(), expected.data(), sizeof expected)) {
+                    // Opt-in, bounded diagnostics for the HUD investigation. No vertex
+                    // payloads or game texture contents are written to the log.
+                    static unsigned trace_count = 0;
+                    if (std::getenv("HMAWL_GX_LINEPOINT_TRACE") && trace_count++ < 32) {
+                        std::uint32_t actual[3]{};
+                        std::memcpy(actual, record + format.matrix_offset(), sizeof actual);
+                        std::fprintf(stderr,
+                            "[HMAWL-GX-LP] matrix-mismatch prim=0x%02x vertex=%u/%u "
+                            "actual=%08x,%08x,%08x expected=%08x,%08x,%08x\\n",
+                            draw.primitive, v, result.vertices, actual[0], actual[1], actual[2],
+                            expected[0], expected[1], expected[2]);
+                    }
                     return false;
+                }
             }
         }
         const auto registers = capture_tev_uniforms(state).registers;"""
