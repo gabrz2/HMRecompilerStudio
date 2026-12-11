@@ -43,7 +43,7 @@ new = """    std::array<std::array<float, 4>, 8> offsets{};
     std::uint8_t matrix_offset_texgens = 0;
 };"""
 source = replace_once(source, old, new, "LinePointSetup matrix offset fields")
-write(root, path, source)
+line_point_header = source
 
 # Expansion reads the matrix indices from the source record for each generated corner.
 path = "src/gx/line_point.cpp"
@@ -92,7 +92,7 @@ new = """        if (!ds && !dt) return;
             std::memcpy(out + format.texcoord_offset(k), st, sizeof st);
         }"""
 source = replace_once(source, old, new, "per-vertex line-point offset expansion")
-write(root, path, source)
+line_point_source = source
 
 # Direct renderer: setup tables are built for every effective TEX matrix row when the
 # input stream has explicit per-vertex matrix indices; the legacy uniform path is kept.
@@ -283,6 +283,10 @@ new = """            unsigned vertex_pn = pn;
                 if (std::memcmp(reference, eye, sizeof eye)) throw std::runtime_error("SIMD eye transform differs from scalar");
             }"""
 source = replace_once(source, old, new, "per-vertex PN position transformation")
-write(root, path, source)
+direct_source = source
+
+write(root, "include/starlet/gx/line_point.hpp", line_point_header)
+write(root, "src/gx/line_point.cpp", line_point_source)
+write(root, "src/gx/gles/direct.cpp", direct_source)
 
 print("Applied per-vertex PN/TEX matrix support for GX line/point expansion.")
