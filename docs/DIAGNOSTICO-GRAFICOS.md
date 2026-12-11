@@ -40,8 +40,10 @@ A workflow ARM64 executa, antes da compilação principal:
 
 Esse teste comportamental valida a expansão de linhas/pontos; ainda não valida o PN transform no pipeline GLES completo, a decodificação de texturas/TLUT, TEV nem pixels do jogo.
 
-## Critério para a beta
+## Resultado da CI e critério para a beta
 
-Ainda faltam a confirmação integral da CI, uma execução headless do jogo original com comparação de framebuffer e o teste no R36S RK3326 físico. A validação de hardware deverá cobrir HUD legível, controles, áudio, taxa de quadros, carregamento de RELs e estabilidade.
+A execução ARM64 da branch no GitHub Actions (run `48856090604`, job `150234133514`) concluiu com sucesso todas as etapas: patch Starlet, verificações estruturais e comportamentais, compilação dos executáveis AArch64, smoke test sintético, empacotamento PortMaster e validação de metadados/dependências. Isso confirma a construção do pacote e os testes automatizados descritos acima, não a renderização correta do jogo.
+
+Ainda faltam uma execução headless do jogo original com comparação de framebuffer e o teste no R36S RK3326 físico. A validação de hardware deverá cobrir HUD legível, controles, áudio, taxa de quadros, carregamento de RELs e estabilidade.
 
 O pacote não inclui ISO/RVZ, DOL, REL nem assets do jogo. A alteração não deve ser tratada como beta jogável enquanto esses critérios não forem cumpridos.
