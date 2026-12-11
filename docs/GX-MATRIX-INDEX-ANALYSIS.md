@@ -97,3 +97,17 @@ framebuffer comparison was performed by this workflow.
 
 The artifact is retained by GitHub until 2026-12-25. The PR remains a draft and
 must not be merged based on this CI result alone.
+
+
+## Original image verification
+
+The user-provided RVZ was opened with the repository's `extract_dol.py`
+reader (using the system zstd decoder for its compressed chunks). Its disc
+header identifies GameCube ID `GYWEE9` and title
+`Harvest Moon: A Wonderful Life`. The extracted DOL is 3,060,224 bytes and
+has SHA-1 `1ccfd9dfb5c250c2f45c70c74cc45e5d88d22374`, byte-for-byte matching
+the separately supplied `main.dol`.
+
+This confirms that the supplied RVZ and DOL belong to the expected executable
+revision. It does not yet translate the DOL with the ARM64 tools or execute the
+game.
