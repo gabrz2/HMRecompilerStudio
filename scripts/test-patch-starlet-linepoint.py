@@ -117,6 +117,9 @@ with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp) / "starlet"
     make_tree(root)
     rc = apply(root)
+    if rc.returncode:
+        print("PATCH STDERR:", rc.stderr)
+        print("PATCH STDOUT:", rc.stdout)
     check("applies to all three expected upstream files", rc.returncode == 0)
     header = (root / "include/starlet/gx/line_point.hpp").read_text()
     line_point = (root / "src/gx/line_point.cpp").read_text()
