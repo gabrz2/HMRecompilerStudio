@@ -16,7 +16,7 @@ line_point = (root / "src/gx/line_point.cpp").read_text()
 
 checks = {
     "line/point batching rejects only non-expanded matrix records":
-        "(format.matrices && !expanded) return false" in direct,
+        "(format.matrices && !expanded)) return false" in direct,
     "line/point path requires successful batched draw":
         "GX lines and points need a fast unlit program without per-vertex matrices" in direct,
     "stream format reserves 3 packed matrix words":
