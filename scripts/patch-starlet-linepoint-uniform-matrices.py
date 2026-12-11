@@ -10,11 +10,13 @@ from pathlib import Path
 import sys
 
 def replace_once(source: str, old: str, new: str, label: str) -> str:
+    # Check the replacement first: some old anchors (notably include pairs) also
+    # remain as substrings of the expanded replacement and would otherwise repeat.
+    if new in source:
+        return source
     count = source.count(old)
     if count == 1:
         return source.replace(old, new, 1)
-    if count == 0 and new in source:
-        return source
     raise SystemExit(f"Starlet {label} anchor changed ({count} old matches); refusing unsafe patch.")
 
 def read(root: Path, relative: str) -> str:
