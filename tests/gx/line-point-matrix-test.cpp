@@ -1,5 +1,6 @@
 #include "starlet/gx/line_point.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
