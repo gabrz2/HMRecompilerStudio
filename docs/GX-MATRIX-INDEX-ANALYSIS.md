@@ -73,3 +73,27 @@ PN transform cache, texture/TLUT decode, TEV state, or game framebuffer.
 
 No original game image, DOL, REL or copyrighted asset is included in the repo
 artifact. No playable beta or fixed HUD is claimed here.
+
+
+## CI result — 2026-12-11
+
+The ARM64 workflow completed successfully on commit
+`00dc142951314f3e27dc6d03bd134856d095a878` (run
+[48702081739](https://github.com/gabrz2/HMRecompilerStudio/actions/runs/48702081739)).
+The Android debug APK workflow also completed successfully (run
+[48702081729](https://github.com/gabrz2/HMRecompilerStudio/actions/runs/48702081729)).
+
+The ARM64 job passed the Starlet patch application, source-contract check,
+patch idempotency/fail-closed test, compilation and execution of
+`line-point-matrix-test.cpp`, native toolchain build, synthetic-DOL smoke test,
+PortMaster package validation, AArch64 ELF checks and dynamic dependency checks.
+
+The generated PortMaster artifact is
+`hmawl-r36s-archr-portmaster`, artifact ID `16481819450`, SHA-256
+`d190044f621ecebf0056bb0914bd8891b128c5f3675c1c3294ac10a47635132a`.
+This establishes a reproducible ARM64 build and package, not a playable game.
+The smoke test uses a synthetic DOL; no original-game execution or HUD
+framebuffer comparison was performed by this workflow.
+
+The artifact is retained by GitHub until 2026-12-25. The PR remains a draft and
+must not be merged based on this CI result alone.
