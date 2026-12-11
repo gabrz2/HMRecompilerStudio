@@ -81,8 +81,8 @@ static LinePointSetup line_point_setup(const State& state, const DirectProgram& 
         batched.normal_vectors = 0;
         batched.registers = true;
         batched.stride = static_cast<std::uint16_t>(batched.texcoord_offset(8) + 32);
-        std::memcpy(out + batched.texcoord_offset(0), in + format.texcoord_offset(0), texcoord_bytes);
-        std::memcpy(out + batched.register_offset(), registers.data(), sizeof registers);
+            std::memcpy(out + batched.texcoord_offset(0), in + format.texcoord_offset(0), texcoord_bytes);
+            std::memcpy(out + batched.register_offset(), registers.data(), sizeof registers);
         float m[12];
         std::memcpy(m, state.xf_data() + pn * 4, sizeof m);
         const StreamEyeTransform eye_transform(m);
