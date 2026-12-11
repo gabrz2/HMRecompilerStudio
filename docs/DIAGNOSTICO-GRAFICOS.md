@@ -61,3 +61,26 @@ A causa só pode ser isolada correlacionando o draw do HUD com os descritores de
 - Nenhum novo binário foi compilado nesta etapa.
 - As capturas não comprovam áudio, controles, taxa de quadros ou estabilidade.
 - A validação física no R36S continua pendente.
+
+
+## Detalhe confirmado: formato dos índices de matriz por vértice
+
+A leitura completa de `vertex_stream.cpp` confirmou a disposição exata:
+
+- O registro acrescenta três palavras de 32 bits no fim, após posição, normal, cores e coordenadas de textura.
+- Os índices efetivos PN/TEX0..TEX7 ocupam um byte cada, empacotados em ordem de índice nas três palavras.
+- O byte alto da primeira palavra é substituído pelo índice de linha normal calculado por `transform_normal_row(PN)`; os seis bits baixos do primeiro byte continuam identificando PN.
+- Para índices não explícitos, os valores são preenchidos a partir dos latches do estado GX.
+- O fluxo de linha/ponto usa `append_stream_records`, que já produz esses registros completos; portanto, os dados necessários para escolher PN por vértice existem antes da expansão.
+
+Isso delimita uma possível correção, mas também mostra por que não basta remover `|| format.matrices`:
+1. A posição precisa ser transformada pela matriz PN identificada em cada registro.
+2. Índices TEX explícitos precisam ser iguais aos latches atuais ou ter seu efeito aplicado por vértice; caso contrário, o caminho batched altera o mapeamento de textura.
+3. Índices PN fora do intervalo válido precisam ser rejeitados sem ler fora de `xf_data`.
+4. O formato intermediário batched precisa deixar de declarar/esperar o bloco de índices de matriz depois de transformar as posições.
+
+A correção ainda não foi aplicada. Preferi não escrever uma alteração especulativa em um renderer de terceiros sem primeiro ter um teste que compare a transformação por vértice com a transformação GX de referência.
+
+## Etapa de compilação
+
+O workflow `.github/workflows/r36s-native-build.yml` compila o frontend AArch64 contra gc-recomp e Starlet pinados, executa smoke tests com DOL sintético e empacota o PortMaster. Esses testes verificam toolchain, tradução sintética e estrutura do pacote; **não** reproduzem o HUD de Harvest Moon e não validam a execução física no RK3326.
