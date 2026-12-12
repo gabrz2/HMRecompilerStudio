@@ -47,3 +47,48 @@ A execução ARM64 da branch no GitHub Actions (run `48856090604`, job `15023413
 Ainda faltam uma execução headless do jogo original com comparação de framebuffer e o teste no R36S RK3326 físico. A validação de hardware deverá cobrir HUD legível, controles, áudio, taxa de quadros, carregamento de RELs e estabilidade.
 
 O pacote não inclui ISO/RVZ, DOL, REL nem assets do jogo. A alteração não deve ser tratada como beta jogável enquanto esses critérios não forem cumpridos.
+
+## Rastreamento do planejamento de textura e TEV (2026-12-12)
+
+Foi inspecionado o código upstream no commit fixado, incluindo
+`src/gx/gles/direct.cpp`, `src/gx/direct.cpp`,
+`src/gx/texture.cpp` e `include/starlet/gx/texture.hpp`.
+
+### Separação de estado confirmada
+
+O caminho `grouped_state` monta grupos distintos:
+
+- Raster: registradores de rasterização e estado EFB.
+- Texturas: máscara de mapas do programa, associação de cada estágio TEV
+  amostrador ao par mapa/coordenada, lookups indiretos, escalas BP de
+  coordenadas, registradores BP de textura dos mapas ativos e dimensões
+  efetivas de cada textura.
+- TEV: uniforms TEV capturados separadamente.
+
+O planejamento de textura chama `plan_direct_textures`, que descreve cada
+mapa ativo com `describe_texture`, valida sampler/LOD e calcula escala de
+coordenadas e tamanho de imagem para cada estágio amostrador. O estado TLUT
+não é simplesmente presumido estático: o renderer calcula uma geração para
+a faixa de paleta correspondente e invalida a reutilização quando ela muda.
+
+### Consequência para o diagnóstico
+
+A inspeção confirma que há duas camadas distintas a observar:
+
+1. Associação/escala: estágio TEV -> mapa -> coordenada, escalas BP e
+   dimensões usadas para normalizar UV.
+2. Conteúdo: formato GX, dimensões, endereço, sampler, TLUT e bytes de origem
+   usados na captura e decodificação da textura.
+
+O caminho de paleta acelerado por cópia residente encontrado em
+`palette_lookup` só cobre CI4 e CI8; CI14x2 não usa esse atalho específico.
+Isso não demonstra que o HUD use qualquer desses formatos, nem que a TLUT
+seja a causa das barras.
+
+### Limitação que permanece
+
+O fonte permite identificar os campos disponíveis, mas não revela quais
+valores o jogo efetivamente emite durante a tela problemática. Sem uma
+execução instrumentada do jogo e sem capturas de referência do framebuffer,
+não é possível atribuir a falha a um mapa, formato, escala UV, TLUT ou estágio
+TEV específico. Não foi feita alteração funcional no renderer nesta etapa.
