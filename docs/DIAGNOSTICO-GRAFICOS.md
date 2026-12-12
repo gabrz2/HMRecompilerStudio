@@ -92,3 +92,22 @@ valores o jogo efetivamente emite durante a tela problemática. Sem uma
 execução instrumentada do jogo e sem capturas de referência do framebuffer,
 não é possível atribuir a falha a um mapa, formato, escala UV, TLUT ou estágio
 TEV específico. Não foi feita alteração funcional no renderer nesta etapa.
+
+## Diagnóstico de draws GX (12/12/2026)
+
+A branch agora pode emitir linhas de metadados dos draws com
+`STARLET_GX_DRAW_DIAGNOSTICS=1..256`. Sem essa variável, o caminho não gera
+saída. O limite absoluto é 256 draws; a coleta examina no máximo 512 pares UV
+por coordenada e escreve em stderr.
+
+Cada linha registra primitive e contagem de vértices, rotas TEV estágio→mapa/
+coordenada e operações/entradas dos combinadores, teste alpha e Z-texture, fonte
+e escala UV, intervalo UV agregado, descritor da textura, sampler, configuração
+TLUT e geração da paleta. Nenhum texel, byte de origem, shader ou conteúdo da
+paleta é impresso.
+
+A CI compila e executa testes de serialização/capacidade, amostragem UV,
+validação do patch e contrato de fonte contra o Starlet pinado. Isso valida a
+instrumentação, não identifica a causa das barras. Ainda é necessária uma
+execução do jogo original com esses logs e uma comparação de framebuffer para
+atribuir a falha visual.
