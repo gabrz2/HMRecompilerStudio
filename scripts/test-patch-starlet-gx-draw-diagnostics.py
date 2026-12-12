@@ -7,7 +7,7 @@ import tempfile
 
 PATCH = Path(__file__).with_name("patch-starlet-gx-draw-diagnostics.py")
 
-DIRECT = r"""#include "starlet/gx/direct.hpp"
+DIRECT = r"""#include "starlet/gx/gles/direct.hpp"
     static std::uint64_t palette_generation(const State& state, const TextureDescriptor& d) {
         const auto bytes = palette_bytes(d.format);
         std::uint64_t generation = 0;

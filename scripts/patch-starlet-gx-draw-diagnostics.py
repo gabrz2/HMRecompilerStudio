@@ -368,8 +368,8 @@ def main():
 
     source = replace_once(
         source,
-        '#include "starlet/gx/direct.hpp"\n',
-        '#include "starlet/gx/direct.hpp"\n#include "starlet/gx/draw_diagnostics.hpp"\n',
+        '#include "starlet/gx/gles/direct.hpp"\n',
+        '#include "starlet/gx/gles/direct.hpp"\n#include "starlet/gx/draw_diagnostics.hpp"\n',
         "draw diagnostics include",
     )
 
