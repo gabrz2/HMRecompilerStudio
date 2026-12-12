@@ -36,6 +36,22 @@ bash scripts/run-hmawl-headless.sh ./HarvestMoon.rvz 30
 
 The headless test does not render video or play audio. It is intended to capture the first boot/runtime failure.
 
+## Optional GX diagnostic capture on the R36S
+
+To collect a short local run with the bounded GX draw log and framebuffer
+samples, use:
+
+```sh
+bash scripts/capture-hmawl-gx-diagnostics.sh ./HarvestMoon.rvz 30 ./gx-run 120
+```
+
+The helper writes `gx-run/runtime.log` and periodic PPM frames under
+`gx-run/frames/`. It requires the normal pretranslated `symbols.txt` and
+`SHADER_CACHE/GYWEE9.gcbe`. It records at most 256 draw metadata entries,
+runs for at most 60 guest seconds, and captures no more frequently than every
+120 fields. The game image and captured frames stay on the device; the helper
+does not upload them.
+
 ## Arch R integration
 
 The launcher sources Arch R's PortMaster control files, obtains the SDL controller mapping, selects Wayland and PulseAudio (PipeWire compatibility), and asks the sway helper to fullscreen the SDL window. The native frontend requests OpenGL ES 3.1.

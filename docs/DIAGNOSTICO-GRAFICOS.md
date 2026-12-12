@@ -111,3 +111,23 @@ validação do patch e contrato de fonte contra o Starlet pinado. Isso valida a
 instrumentação, não identifica a causa das barras. Ainda é necessária uma
 execução do jogo original com esses logs e uma comparação de framebuffer para
 atribuir a falha visual.
+
+## Coleta local de draws e framebuffer no R36S
+
+O pacote agora inclui `scripts/capture-hmawl-gx-diagnostics.sh`. Com a imagem
+original e a pré-tradução já instaladas no dispositivo, execute a partir de
+`hmawl/`:
+
+```sh
+bash scripts/capture-hmawl-gx-diagnostics.sh ./HarvestMoon.rvz 30 ./gx-run 120
+```
+
+O script exige `symbols.txt` e `SHADER_CACHE/GYWEE9.gcbe`, ativa
+`STARLET_GX_DRAW_DIAGNOSTICS=256`, registra metadados sem conteúdo de
+texturas, limita a sessão a 60 segundos e captura um quadro a cada 120–1200
+fields. O resultado fica local em `gx-run/runtime.log` e
+`gx-run/frames/*.ppm`; a imagem do jogo e os quadros não são enviados. As
+capturas podem ser comparadas a uma referência com a mesma tela e resolução,
+enquanto o log relaciona draws às informações de UV, textura, TLUT e TEV.
+Essa coleta ainda precisa ser executada no dispositivo e comparada com uma
+referência para identificar a causa das barras.

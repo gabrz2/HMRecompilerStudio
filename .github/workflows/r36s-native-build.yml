@@ -14,6 +14,7 @@ on:
       - "scripts/pretranslate-hmawl.sh"
       - "scripts/validate-gcbe.py"
       - "scripts/run-hmawl-headless.sh"
+      - "scripts/capture-hmawl-gx-diagnostics.sh"
       - "scripts/analyze-rel.py"
       - "scripts/check-archr.sh"
       - "scripts/check-starlet-linepoint-contract.py"
@@ -39,6 +40,7 @@ on:
       - "scripts/pretranslate-hmawl.sh"
       - "scripts/validate-gcbe.py"
       - "scripts/run-hmawl-headless.sh"
+      - "scripts/capture-hmawl-gx-diagnostics.sh"
       - "scripts/analyze-rel.py"
       - "scripts/check-archr.sh"
       - "scripts/check-starlet-linepoint-contract.py"
@@ -83,6 +85,7 @@ jobs:
           python3 scripts/check-starlet-gx-draw-diagnostics.py "$STARLET_DIR"
           python3 scripts/test-patch-starlet-linepoint.py
           python3 scripts/test-patch-starlet-gx-draw-diagnostics.py
+          bash tests/gx/capture-hmawl-gx-diagnostics-test.sh
           c++ -std=c++17 -I "$STARLET_DIR/include" tests/gx/line-point-matrix-test.cpp "$STARLET_DIR/src/gx/line_point.cpp" -o "$RUNNER_TEMP/line-point-matrix-test"
           "$RUNNER_TEMP/line-point-matrix-test"
           c++ -std=c++17 -I "$STARLET_DIR/include" tests/gx/draw-diagnostics-test.cpp -o "$RUNNER_TEMP/draw-diagnostics-test"
@@ -190,6 +193,7 @@ jobs:
           cp scripts/pretranslate-hmawl.sh dist/hmawl/scripts/
           cp scripts/validate-gcbe.py dist/hmawl/scripts/
           cp scripts/run-hmawl-headless.sh dist/hmawl/scripts/
+          cp scripts/capture-hmawl-gx-diagnostics.sh dist/hmawl/scripts/
           cp scripts/analyze-rel.py dist/hmawl/scripts/
           cp scripts/check-archr.sh dist/hmawl/scripts/
           cp "$RUNNER_TEMP/gc-recomp/LICENSE" dist/hmawl/licenses/gc-recomp-GPL-3.0.txt
@@ -224,6 +228,7 @@ jobs:
           bash -n dist/hmawl/run-hmawl.sh
           bash -n dist/hmawl/scripts/pretranslate-hmawl.sh
           bash -n dist/hmawl/scripts/run-hmawl-headless.sh
+          bash -n dist/hmawl/scripts/capture-hmawl-gx-diagnostics.sh
           bash -n dist/hmawl/scripts/check-archr.sh
           python3 - <<'PY'
           import ast, json, pathlib, xml.etree.ElementTree as ET
