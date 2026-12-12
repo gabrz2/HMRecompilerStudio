@@ -8,8 +8,8 @@ trap 'rm -rf "$TEMP_ROOT"' EXIT
 PACKAGE="$TEMP_ROOT/package"
 mkdir -p "$PACKAGE/scripts" "$PACKAGE/SHADER_CACHE"
 cp "$SOURCE" "$PACKAGE/scripts/capture-hmawl-gx-diagnostics.sh"
-: > "$PACKAGE/symbols.txt"
-: > "$PACKAGE/SHADER_CACHE/GYWEE9.gcbe"
+printf 'fixture\n' > "$PACKAGE/symbols.txt"
+printf 'fixture\n' > "$PACKAGE/SHADER_CACHE/GYWEE9.gcbe"
 : > "$PACKAGE/test.rvz"
 
 cat > "$PACKAGE/hmawl_port" <<'MOCK'
