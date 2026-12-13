@@ -10,7 +10,7 @@ direct = (root / "src/gx/gles/direct.cpp").read_text()
 header = (root / "include/starlet/gx/draw_diagnostics.hpp").read_text()
 
 checks = {
-    "opt-in environment variable and hard draw cap": "STARLET_GX_DRAW_DIAGNOSTICS" in header and "max_draws = 256" in header,
+    "opt-in environment variable and hard draw cap": "STARLET_GX_DRAW_DIAGNOSTICS" in header and "max_draws = 256" in header and "STARLET_GX_DRAW_DIAGNOSTICS_STRIDE" in header and "max_draw_stride = 1000000" in header,
     "UV scanning has a fixed vertex cap": "max_uv_samples = 512" in header and "summarize_uv(" in direct,
     "texture format, dimensions, address and sampler are recorded": all(x in direct for x in (
         "item.format =", "item.width =", "item.height =", "item.address =", "item.min_filter =")),
