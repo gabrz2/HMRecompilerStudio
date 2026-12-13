@@ -125,7 +125,10 @@ Depois abra Harvest Moon pelo menu do Arch R e use os controles para chegar à
 tela com HUD. O launcher consome o marcador uma vez, executa por até 60
 segundos de jogo, registra no máximo 256 metadados de draws GX e captura um
 quadro PPM a cada 120 fields. Logs e quadros ficam localmente em uma nova pasta
-`hmawl/gx-diagnostics-*/`. A imagem original não é copiada nem enviada.
+`hmawl/gx-diagnostics-*/`. Para proteger os dados do usuário, a coleta roda com
+uma pasta de saves vazia e uma cópia temporária de `SHADER_CACHE`; essa cópia e
+os saves temporários são apagados ao terminar. A imagem original não é copiada
+nem enviada.
 
 O log pode ser correlacionado com UV, descritor de textura, TLUT e TEV. As
 capturas ainda precisam ser comparadas a uma referência da mesma tela e
