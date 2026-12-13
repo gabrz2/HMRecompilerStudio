@@ -32,7 +32,7 @@ assert_eq() {
     exit 1
   }
 }
-assert_eq 13 "${#args[@]}" "argument count"
+assert_eq 15 "${#args[@]}" "argument count"
 assert_eq "$PACKAGE/test.rvz" "${args[0]}" "disc path"
 [[ "${args[1]}" != "$PACKAGE/SAVES" ]] || { echo "FAIL: diagnostics used the user save directory." >&2; exit 1; }
 [[ "${args[2]}" != "$PACKAGE/SHADER_CACHE" ]] || { echo "FAIL: diagnostics used the user shader cache." >&2; exit 1; }
@@ -48,8 +48,10 @@ assert_eq --capture-every "${args[7]}" "capture interval option"
 assert_eq 120 "${args[8]}" "capture interval"
 assert_eq --env "${args[9]}" "diagnostics environment option"
 assert_eq STARLET_GX_DRAW_DIAGNOSTICS=256 "${args[10]}" "bounded draw limit"
-assert_eq --env "${args[11]}" "verbosity environment option"
-assert_eq GCRT_VERBOSE=1 "${args[12]}" "runtime verbosity"
+assert_eq --env "${args[11]}" "draw sampling environment option"
+assert_eq STARLET_GX_DRAW_DIAGNOSTICS_STRIDE=1250 "${args[12]}" "draw sampling stride"
+assert_eq --env "${args[13]}" "verbosity environment option"
+assert_eq GCRT_VERBOSE=1 "${args[14]}" "runtime verbosity"
 [[ -d "$TEMP_ROOT/output/frames" ]]
 [[ -f "$TEMP_ROOT/output/runtime.log" ]]
 
