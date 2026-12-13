@@ -68,7 +68,15 @@ mkdir -p "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
 $GPTOKEYB "hmawl_port" &
 # The native frontend creates a fullscreen Wayland window with app_id hmawl_port.
 pm_platform_helper "$GAMEDIR/hmawl_port"
-"$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
-status=$?
+if [ -f "$GAMEDIR/ENABLE_GX_CAPTURE" ]; then
+    rm -f "$GAMEDIR/ENABLE_GX_CAPTURE"
+    CAPTURE_DIR="$GAMEDIR/gx-diagnostics-$(date +%Y%m%d-%H%M%S)"
+    echo "GX capture enabled; local output: $CAPTURE_DIR"
+    bash "$GAMEDIR/scripts/capture-hmawl-gx-diagnostics.sh" "$DISC" 60 "$CAPTURE_DIR" 120
+    status=$?
+else
+    "$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
+    status=$?
+fi
 pm_finish
 exit "$status"

@@ -38,19 +38,20 @@ The headless test does not render video or play audio. It is intended to capture
 
 ## Optional GX diagnostic capture on the R36S
 
-To collect a short local run with the bounded GX draw log and framebuffer
-samples, use:
+The normal PortMaster launcher sets up Arch R's Wayland, audio and controller
+environment. To request one diagnostic run, create this marker over SSH:
 
 ```sh
-bash scripts/capture-hmawl-gx-diagnostics.sh ./HarvestMoon.rvz 30 ./gx-run 120
+touch /storage/roms/ports/hmawl/ENABLE_GX_CAPTURE
 ```
 
-The helper writes `gx-run/runtime.log` and periodic PPM frames under
-`gx-run/frames/`. It requires the normal pretranslated `symbols.txt` and
-`SHADER_CACHE/GYWEE9.gcbe`. It records at most 256 draw metadata entries,
-runs for at most 60 guest seconds, and captures no more frequently than every
-120 fields. The game image and captured frames stay on the device; the helper
-does not upload them.
+Then launch Harvest Moon from the Arch R menu and use the controls to reach the
+HUD screen. The launcher consumes the marker once, runs for up to 60 guest
+seconds, records at most 256 GX draw metadata entries, and captures one PPM
+frame every 120 fields. Logs and frames are written locally to a new
+`hmawl/gx-diagnostics-*/` folder. The original game image is neither copied nor
+uploaded.
+
 
 ## Arch R integration
 
