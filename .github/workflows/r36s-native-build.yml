@@ -5,6 +5,8 @@ on:
   push:
     paths:
       - "native-port/**"
+      - "tests/gx/**"
+      - "scripts/patch-starlet-linepoint-uniform-matrices.py"
       - "scripts/build-hmawl-frontend.sh"
       - "scripts/patch-gc-recomp-di.py"
       - "scripts/patch-gc-recomp-modules.py"
@@ -12,8 +14,46 @@ on:
       - "scripts/pretranslate-hmawl.sh"
       - "scripts/validate-gcbe.py"
       - "scripts/run-hmawl-headless.sh"
+      - "scripts/capture-hmawl-gx-diagnostics.sh"
+      - "scripts/patch-gc-recomp-frame-capture.py"
+      - "scripts/check-gc-recomp-frame-capture.py"
+      - "scripts/test-patch-gc-recomp-frame-capture.py"
       - "scripts/analyze-rel.py"
       - "scripts/check-archr.sh"
+      - "scripts/check-starlet-linepoint-contract.py"
+      - "scripts/test-patch-starlet-linepoint.py"
+      - "scripts/patch-starlet-gx-draw-diagnostics.py"
+      - "scripts/check-starlet-gx-draw-diagnostics.py"
+      - "scripts/test-patch-starlet-gx-draw-diagnostics.py"
+      - "scripts/patch-starlet-linepoint-uniform-matrices.py"
+      - "game-config/**"
+      - "run-hmawl.sh"
+      - "archr/**"
+      - "patches/**"
+      - ".github/workflows/r36s-native-build.yml"
+  pull_request:
+    paths:
+      - "native-port/**"
+      - "tests/gx/**"
+      - "scripts/patch-starlet-linepoint-uniform-matrices.py"
+      - "scripts/build-hmawl-frontend.sh"
+      - "scripts/patch-gc-recomp-di.py"
+      - "scripts/patch-gc-recomp-modules.py"
+      - "scripts/patch-gc-recomp-osnotify.py"
+      - "scripts/pretranslate-hmawl.sh"
+      - "scripts/validate-gcbe.py"
+      - "scripts/run-hmawl-headless.sh"
+      - "scripts/capture-hmawl-gx-diagnostics.sh"
+      - "scripts/patch-gc-recomp-frame-capture.py"
+      - "scripts/check-gc-recomp-frame-capture.py"
+      - "scripts/test-patch-gc-recomp-frame-capture.py"
+      - "scripts/analyze-rel.py"
+      - "scripts/check-archr.sh"
+      - "scripts/check-starlet-linepoint-contract.py"
+      - "scripts/test-patch-starlet-linepoint.py"
+      - "scripts/patch-starlet-gx-draw-diagnostics.py"
+      - "scripts/check-starlet-gx-draw-diagnostics.py"
+      - "scripts/test-patch-starlet-gx-draw-diagnostics.py"
       - "game-config/**"
       - "run-hmawl.sh"
       - "archr/**"
@@ -44,6 +84,22 @@ jobs:
           git -C "$RUNNER_TEMP/gc-recomp" fetch --depth 1 origin "$GC_RECOMP_REF"
           git -C "$RUNNER_TEMP/gc-recomp" checkout --detach FETCH_HEAD
           git -C "$RUNNER_TEMP/gc-recomp" submodule update --init --recursive
+          STARLET_DIR="$RUNNER_TEMP/gc-recomp/third_party/starlet"
+          python3 scripts/patch-starlet-linepoint-uniform-matrices.py "$STARLET_DIR"
+          python3 scripts/patch-starlet-gx-draw-diagnostics.py "$STARLET_DIR"
+          python3 scripts/patch-gc-recomp-frame-capture.py "$RUNNER_TEMP/gc-recomp"
+          python3 scripts/check-gc-recomp-frame-capture.py "$RUNNER_TEMP/gc-recomp"
+          python3 scripts/test-patch-gc-recomp-frame-capture.py
+          python3 scripts/check-starlet-linepoint-contract.py "$STARLET_DIR"
+          python3 scripts/check-starlet-gx-draw-diagnostics.py "$STARLET_DIR"
+          python3 scripts/test-patch-starlet-linepoint.py
+          python3 scripts/test-patch-starlet-gx-draw-diagnostics.py
+          bash tests/gx/capture-hmawl-gx-diagnostics-test.sh
+          bash tests/gx/archr-gx-capture-launcher-test.sh
+          c++ -std=c++17 -I "$STARLET_DIR/include" tests/gx/line-point-matrix-test.cpp "$STARLET_DIR/src/gx/line_point.cpp" -o "$RUNNER_TEMP/line-point-matrix-test"
+          "$RUNNER_TEMP/line-point-matrix-test"
+          c++ -std=c++17 -I "$STARLET_DIR/include" tests/gx/draw-diagnostics-test.cpp -o "$RUNNER_TEMP/draw-diagnostics-test"
+          "$RUNNER_TEMP/draw-diagnostics-test"
           python3 - "$RUNNER_TEMP/gc-recomp/backend/loader.cpp" <<'PY'
           from pathlib import Path
           import sys
@@ -147,6 +203,7 @@ jobs:
           cp scripts/pretranslate-hmawl.sh dist/hmawl/scripts/
           cp scripts/validate-gcbe.py dist/hmawl/scripts/
           cp scripts/run-hmawl-headless.sh dist/hmawl/scripts/
+          cp scripts/capture-hmawl-gx-diagnostics.sh dist/hmawl/scripts/
           cp scripts/analyze-rel.py dist/hmawl/scripts/
           cp scripts/check-archr.sh dist/hmawl/scripts/
           cp "$RUNNER_TEMP/gc-recomp/LICENSE" dist/hmawl/licenses/gc-recomp-GPL-3.0.txt
@@ -181,6 +238,7 @@ jobs:
           bash -n dist/hmawl/run-hmawl.sh
           bash -n dist/hmawl/scripts/pretranslate-hmawl.sh
           bash -n dist/hmawl/scripts/run-hmawl-headless.sh
+          bash -n dist/hmawl/scripts/capture-hmawl-gx-diagnostics.sh
           bash -n dist/hmawl/scripts/check-archr.sh
           python3 - <<'PY'
           import ast, json, pathlib, xml.etree.ElementTree as ET

@@ -68,7 +68,25 @@ mkdir -p "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
 $GPTOKEYB "hmawl_port" &
 # The native frontend creates a fullscreen Wayland window with app_id hmawl_port.
 pm_platform_helper "$GAMEDIR/hmawl_port"
-"$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
-status=$?
+if [ -f "$GAMEDIR/ENABLE_GX_CAPTURE" ]; then
+    rm -f "$GAMEDIR/ENABLE_GX_CAPTURE"
+    CAPTURE_DIR="$GAMEDIR/gx-diagnostics-$(date +%Y%m%d-%H%M%S)"
+    echo "GX capture enabled; local output: $CAPTURE_DIR"
+    bash "$GAMEDIR/scripts/capture-hmawl-gx-diagnostics.sh" "$DISC" 60 "$CAPTURE_DIR" 120
+    status=$?
+elif [ -f "$GAMEDIR/ENABLE_DIAGNOSTICS" ]; then
+    export GCRT_DI_TRACE=1
+    export GCRT_AUDIO_TRACE=1
+    export GCRT_MODULE_TRACE=1
+    export GCRT_OSLINK_TRACE=1
+    export GCRT_VERBOSE=1
+    echo "HMAWL diagnostics enabled; log: $GAMEDIR/r36s-runtime.log"
+    set -o pipefail
+    "$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE" 2>&1 | tee "$GAMEDIR/r36s-runtime.log"
+    status=${PIPESTATUS[0]}
+else
+    "$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
+    status=$?
+fi
 pm_finish
 exit "$status"
