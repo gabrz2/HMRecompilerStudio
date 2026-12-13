@@ -14,6 +14,7 @@
 namespace starlet::gx::draw_diagnostics {
 
 inline constexpr unsigned max_draws = 256;
+inline constexpr unsigned max_draw_stride = 1000000;
 inline constexpr std::size_t max_line_bytes = 8192;
 inline constexpr std::size_t max_uv_samples = 512;
 
@@ -59,16 +60,21 @@ struct Summary {
 
 class Window {
 public:
-    explicit Window(unsigned limit) : limit_(std::min(limit, max_draws)) {}
+    explicit Window(unsigned limit, unsigned stride = 1)
+        : limit_(std::min(limit, max_draws)),
+          stride_(std::min(std::max(stride, 1u), max_draw_stride)) {}
     unsigned limit() const { return limit_; }
 
     bool try_claim(std::uint32_t& sequence) {
+        if (emitted_.load(std::memory_order_relaxed) >= limit_) return false;
+        const auto draw = visited_.fetch_add(1, std::memory_order_relaxed);
+        if (draw % stride_ != 0) return false;
         auto current = emitted_.load(std::memory_order_relaxed);
         while (current < limit_) {
             if (emitted_.compare_exchange_weak(current, current + 1,
                                                std::memory_order_relaxed,
                                                std::memory_order_relaxed)) {
-                sequence = current + 1;
+                sequence = draw + 1;
                 return true;
             }
         }
@@ -77,6 +83,8 @@ public:
 
 private:
     const unsigned limit_;
+    const unsigned stride_;
+    std::atomic<std::uint32_t> visited_{0};
     std::atomic<unsigned> emitted_{0};
 };
 
@@ -92,6 +100,20 @@ inline unsigned environment_limit(const char* value) {
 
 inline unsigned environment_limit() {
     return environment_limit(std::getenv("STARLET_GX_DRAW_DIAGNOSTICS"));
+}
+
+inline unsigned environment_stride(const char* value) {
+    if (!value || !*value) return 1;
+    for (const char* p = value; *p; ++p)
+        if (*p < '0' || *p > '9') return 1;
+    char* end = nullptr;
+    const unsigned long parsed = std::strtoul(value, &end, 10);
+    if (end == value || !end || *end || parsed == 0) return 1;
+    return static_cast<unsigned>(std::min<unsigned long>(parsed, max_draw_stride));
+}
+
+inline unsigned environment_stride() {
+    return environment_stride(std::getenv("STARLET_GX_DRAW_DIAGNOSTICS_STRIDE"));
 }
 
 inline UvRange summarize_uv(const std::uint8_t* records, std::size_t stride,
