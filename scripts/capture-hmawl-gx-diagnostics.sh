@@ -49,4 +49,5 @@ cd "$ROOT"
   --capture "$OUTPUT_DIR/frames" \
   --capture-every "$CAPTURE_EVERY" \
   --env STARLET_GX_DRAW_DIAGNOSTICS=256 \
+  --env STARLET_GX_DRAW_DIAGNOSTICS_STRIDE=1250 \
   --env GCRT_VERBOSE=1 2>&1 | tee "$OUTPUT_DIR/runtime.log"
