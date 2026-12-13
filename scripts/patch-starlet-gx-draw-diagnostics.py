@@ -69,10 +69,12 @@ public:
         : limit_(std::min(limit, max_draws)),
           stride_(std::min(std::max(stride, 1u), max_draw_stride)) {}
     unsigned limit() const { return limit_; }
+    std::uint32_t visited_count() const { return visited_.load(std::memory_order_relaxed); }
 
     bool try_claim(std::uint32_t& sequence) {
-        if (emitted_.load(std::memory_order_relaxed) >= limit_) return false;
+        if (!limit_) return false;
         const auto draw = visited_.fetch_add(1, std::memory_order_relaxed);
+        if (emitted_.load(std::memory_order_relaxed) >= limit_) return false;
         if (draw % stride_ != 0) return false;
         auto current = emitted_.load(std::memory_order_relaxed);
         while (current < limit_) {
@@ -119,6 +121,15 @@ inline unsigned environment_stride(const char* value) {
 
 inline unsigned environment_stride() {
     return environment_stride(std::getenv("STARLET_GX_DRAW_DIAGNOSTICS_STRIDE"));
+}
+
+inline Window& global_window() {
+    static Window window{environment_limit(), environment_stride()};
+    return window;
+}
+
+inline std::uint32_t visited_draw_count() {
+    return global_window().visited_count();
 }
 
 inline UvRange summarize_uv(const std::uint8_t* records, std::size_t stride,
@@ -248,8 +259,7 @@ inline bool emit(FILE* output, Window& window, Summary summary) {
 """
 
 METHODS = r"""    static draw_diagnostics::Window& gx_draw_diagnostic_window() {
-        static draw_diagnostics::Window window{draw_diagnostics::environment_limit(), draw_diagnostics::environment_stride()};
-        return window;
+        return draw_diagnostics::global_window();
     }
     void log_gx_draw_diagnostic(const State& state, const Draw& draw, const DirectProgram& program,
                                 const DrawStateView& planned, const StreamFormat& stream,

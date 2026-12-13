@@ -1,6 +1,6 @@
 # Harvest Moon: A Wonderful Life — Arch R / R36S
 
-**Status: experimental.** This package contains an ARM64 recompilation toolchain and a PortMaster-style launcher. The actual game has not yet been confirmed to boot on the R36S.
+**Status: experimental.** This package contains an ARM64 recompilation toolchain and a PortMaster-style launcher. On the R36S, the title screen rendered and a user reported seeing the HUD as vertical bars; matching that HUD to a captured frame and confirming sustained playability are still pending.
 
 ## Manual installation on Arch R
 
@@ -48,7 +48,10 @@ touch /storage/roms/ports/hmawl/ENABLE_GX_CAPTURE
 Then launch Harvest Moon from the Arch R menu and use the controls to reach the
 HUD screen. The launcher consumes the marker once, runs for up to 60 guest
 seconds, records at most 256 GX draw metadata entries, and captures one PPM
-frame every 120 fields. Logs and frames are written locally to a new
+frame every 120 fields. For each PPM, `runtime.log` also records a
+`STARLET_GX_FRAME field=<field> draws=<count>` line; the field matches the
+`frame-<field>.ppm` filename, and the draw count locates the image in the
+sampled draw sequence. Logs and frames are written locally to a new
 `hmawl/gx-diagnostics-*/` folder. The original game image is neither copied nor
 uploaded.
 
@@ -77,7 +80,7 @@ Not included: ISO/RVZ, DOL, REL modules, saves, game assets or any copyrighted g
 - The build checks their dynamic dependencies.
 - Shell and Python helper scripts are syntax-checked.
 - A synthetic PowerPC DOL passes through `gcdiscover` and `gcbe`, producing a valid GCBE blob.
-- The actual GYWEE9 DOL has not yet been translated in the build workflow.
-- Boot, DSP/audio, GX, OSLink/REL loading, controls and performance remain unverified on the R36S.
+- The CI build does not translate the actual GYWEE9 DOL; on the R36S it reached the title screen.
+- Gameplay and HUD rendering, audible output, OSLink/REL loading, controls and sustained performance remain unverified on the R36S.
 
 Thanks to the original developers and publishers for creating Harvest Moon: A Wonderful Life. This package contains no game code or assets from the original release.

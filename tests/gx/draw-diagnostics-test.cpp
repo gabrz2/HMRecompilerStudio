@@ -155,8 +155,10 @@ int main() {
     const auto fourth_sample = sampled_sequence;
     const bool after_cap = sampled.try_claim(sampled_sequence);
     check(first_claim && first_sample == 1 && !second_claim && !third_claim &&
-          fourth_claim && fourth_sample == 4 && !after_cap,
-          "draw sampling emits spaced records with original sequence numbers and keeps the cap");
+          fourth_claim && fourth_sample == 4 && !after_cap && sampled.visited_count() == 5,
+          "draw sampling preserves original sequences, counts visits after the output cap, and keeps the cap");
+    check(!disabled.try_claim(sampled_sequence) && disabled.visited_count() == 0,
+          "disabled diagnostics do not count or emit draw visits");
 
     return failures ? 1 : 0;
 }

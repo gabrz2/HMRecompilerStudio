@@ -107,7 +107,11 @@ Cada linha registra primitive e contagem de vértices, rotas TEV estágio→mapa
 coordenada e operações/entradas dos combinadores, teste alpha e Z-texture, fonte
 e escala UV, intervalo UV agregado, descritor da textura, sampler, configuração
 TLUT e geração da paleta. Nenhum texel, byte de origem, shader ou conteúdo da
-paleta é impresso.
+paleta é impresso. Cada PPM capturado também tem uma linha
+`STARLET_GX_FRAME field=<field> draws=<count>` no `runtime.log`: `field`
+corresponde ao nome `frame-<field>.ppm`, e `draws` marca a posição do fluxo de
+draws observados quando aquele quadro foi lido. O contador continua mesmo
+depois do limite de 256 linhas de draw, sem aumentar os registros de textura.
 
 A CI compila e executa testes de serialização/capacidade, amostragem UV,
 validação do patch e contrato de fonte contra o Starlet pinado. Isso valida a
