@@ -78,6 +78,10 @@ int main() {
     check(environment_limit("32") == 32 && environment_limit("9999") == max_draws &&
           environment_limit("12x") == 0 && environment_limit("-1") == 0,
           "environment limit accepts decimal counts and clamps safely");
+    check(environment_stride(nullptr) == 1 && environment_stride("1250") == 1250 &&
+          environment_stride("0") == 1 && environment_stride("12x") == 1 &&
+          environment_stride("999999999") == max_draw_stride,
+          "draw sampling stride defaults safely, validates decimals and clamps");
 
     std::vector<std::uint8_t> records(600 * 8);
     for (std::size_t i = 0; i < 600; ++i) {
@@ -141,6 +145,18 @@ int main() {
     Window oversized(9999);
     check(oversized.limit() == max_draws,
           "window constructor enforces the global maximum");
+    Window sampled(2, 3);
+    std::uint32_t sampled_sequence = 0;
+    const bool first_claim = sampled.try_claim(sampled_sequence);
+    const auto first_sample = sampled_sequence;
+    const bool second_claim = sampled.try_claim(sampled_sequence);
+    const bool third_claim = sampled.try_claim(sampled_sequence);
+    const bool fourth_claim = sampled.try_claim(sampled_sequence);
+    const auto fourth_sample = sampled_sequence;
+    const bool after_cap = sampled.try_claim(sampled_sequence);
+    check(first_claim && first_sample == 1 && !second_claim && !third_claim &&
+          fourth_claim && fourth_sample == 4 && !after_cap,
+          "draw sampling emits spaced records with original sequence numbers and keeps the cap");
 
     return failures ? 1 : 0;
 }
