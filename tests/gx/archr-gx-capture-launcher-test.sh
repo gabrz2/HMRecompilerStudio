@@ -26,6 +26,7 @@ CONTROL
 cat > "$GAMEDIR/hmawl_port" <<'MOCK_APP'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$LAUNCH_TEST_ARGS"
+echo "mock HMAWL runtime"
 env | grep -E '^GCRT_(DI|AUDIO|MODULE|OSLINK|VERBOSE)' | sort > "$LAUNCH_TEST_ENV"
 MOCK_APP
 chmod +x "$GAMEDIR/hmawl_port"
