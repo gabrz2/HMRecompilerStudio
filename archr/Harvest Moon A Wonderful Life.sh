@@ -74,6 +74,16 @@ if [ -f "$GAMEDIR/ENABLE_GX_CAPTURE" ]; then
     echo "GX capture enabled; local output: $CAPTURE_DIR"
     bash "$GAMEDIR/scripts/capture-hmawl-gx-diagnostics.sh" "$DISC" 60 "$CAPTURE_DIR" 120
     status=$?
+elif [ -f "$GAMEDIR/ENABLE_DIAGNOSTICS" ]; then
+    export GCRT_DI_TRACE=1
+    export GCRT_AUDIO_TRACE=1
+    export GCRT_MODULE_TRACE=1
+    export GCRT_OSLINK_TRACE=1
+    export GCRT_VERBOSE=1
+    echo "HMAWL diagnostics enabled; log: $GAMEDIR/r36s-runtime.log"
+    set -o pipefail
+    "$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE" 2>&1 | tee "$GAMEDIR/r36s-runtime.log"
+    status=${PIPESTATUS[0]}
 else
     "$GAMEDIR/hmawl_port" "$DISC" "$GAMEDIR/SAVES" "$GAMEDIR/SHADER_CACHE"
     status=$?

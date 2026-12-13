@@ -86,6 +86,7 @@ jobs:
           python3 scripts/test-patch-starlet-linepoint.py
           python3 scripts/test-patch-starlet-gx-draw-diagnostics.py
           bash tests/gx/capture-hmawl-gx-diagnostics-test.sh
+          bash tests/gx/archr-gx-capture-launcher-test.sh
           c++ -std=c++17 -I "$STARLET_DIR/include" tests/gx/line-point-matrix-test.cpp "$STARLET_DIR/src/gx/line_point.cpp" -o "$RUNNER_TEMP/line-point-matrix-test"
           "$RUNNER_TEMP/line-point-matrix-test"
           c++ -std=c++17 -I "$STARLET_DIR/include" tests/gx/draw-diagnostics-test.cpp -o "$RUNNER_TEMP/draw-diagnostics-test"
