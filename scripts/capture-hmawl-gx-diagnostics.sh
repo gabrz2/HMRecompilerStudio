@@ -34,11 +34,17 @@ CAPTURE_EVERY="${4:-120}"
 }
 
 DISC="$(realpath "$DISC")"
-mkdir -p "$ROOT/SAVES" "$ROOT/SHADER_CACHE" "$OUTPUT_DIR/frames"
+CAPTURE_DATA="$(mktemp -d "${TMPDIR:-/tmp}/hmawl-gx-capture.XXXXXX")"
+cleanup_capture_data() { rm -rf -- "$CAPTURE_DATA"; }
+trap cleanup_capture_data EXIT
+SAVES_DIR="$CAPTURE_DATA/SAVES"
+SHADER_CACHE_DIR="$CAPTURE_DATA/SHADER_CACHE"
+mkdir -p "$SAVES_DIR" "$SHADER_CACHE_DIR" "$OUTPUT_DIR/frames"
+cp -a "$ROOT/SHADER_CACHE/." "$SHADER_CACHE_DIR/"
 OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd -P)"
 cd "$ROOT"
 
-"$ROOT/hmawl_port" "$DISC" "$ROOT/SAVES" "$ROOT/SHADER_CACHE" \
+"$ROOT/hmawl_port" "$DISC" "$SAVES_DIR" "$SHADER_CACHE_DIR" \
   --seconds "$GAME_SECONDS" \
   --capture "$OUTPUT_DIR/frames" \
   --capture-every "$CAPTURE_EVERY" \
