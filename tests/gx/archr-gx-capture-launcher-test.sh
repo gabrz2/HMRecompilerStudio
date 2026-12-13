@@ -14,7 +14,7 @@ printf 'symbols\n' > "$GAMEDIR/symbols.txt"
 printf 'gcbe\n' > "$GAMEDIR/SHADER_CACHE/GYWEE9.gcbe"
 
 cat > "$XDG_DATA_HOME/PortMaster/control.txt" <<'CONTROL'
-directory="$TEST_ROOT/roms"
+directory="${TEST_ROOT#/}/roms"
 CFW_NAME="test"
 GPTOKEYB=true
 sdl_controllerconfig="test-controller-map"
@@ -44,10 +44,6 @@ run_launcher() {
   LAUNCH_TEST_CAPTURE_ARGS="$TEMP_ROOT/capture-args" \
     bash "$TEMP_ROOT/launcher.sh" >/dev/null
 }
-
-GAMEDIR_PLACEHOLDER="$GAMEDIR"
-# The launcher derives the test game's directory from the PortMaster variable.
-sed -i "s|GAMEDIR=\"/\$directory/ports/hmawl\"|GAMEDIR=\"/\$directory/ports/hmawl\"|" "$TEMP_ROOT/launcher.sh"
 
 touch "$GAMEDIR/ENABLE_GX_CAPTURE"
 run_launcher
