@@ -97,8 +97,11 @@ TEV específico. Não foi feita alteração funcional no renderer nesta etapa.
 
 A branch agora pode emitir linhas de metadados dos draws com
 `STARLET_GX_DRAW_DIAGNOSTICS=1..256`. Sem essa variável, o caminho não gera
-saída. O limite absoluto é 256 draws; a coleta examina no máximo 512 pares UV
-por coordenada e escreve em stderr.
+saída. O limite absoluto é 256 registros. A variável opcional
+`STARLET_GX_DRAW_DIAGNOSTICS_STRIDE` amostra draws espaçados; a captura do
+PortMaster usa stride 1250 para distribuir os registros pelo tempo de execução,
+em vez de registrar apenas o início. Cada registro examina no máximo 512 pares
+UV por coordenada e escreve em stderr.
 
 Cada linha registra primitive e contagem de vértices, rotas TEV estágio→mapa/
 coordenada e operações/entradas dos combinadores, teste alpha e Z-texture, fonte
